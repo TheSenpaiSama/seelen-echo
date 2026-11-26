@@ -2,6 +2,7 @@
 // Aktionsknöpfe rechts (Feuern zieht gleichzeitig die Kamera), Menüknöpfe links oben.
 import { h } from './dom';
 import type { Input } from '../core/input';
+import { uiView } from './scale';
 
 interface Btn { el: HTMLElement; code: string; look?: boolean; toggle?: boolean; on?: boolean }
 
@@ -37,18 +38,18 @@ export class TouchControls {
       this.stickId = e.pointerId;
       this.stickOrigin = { x: e.clientX, y: e.clientY };
       capture(moveZone, e.pointerId);
-      this.stick.style.left = `${e.clientX}px`; this.stick.style.top = `${e.clientY}px`;
+      this.stick.style.left = `${e.clientX / uiView.scale}px`; this.stick.style.top = `${e.clientY / uiView.scale}px`;
       this.stick.classList.remove('hidden');
       this.knob.style.transform = 'translate(-50%, -50%)';
       this.input.axis = { x: 0, z: 0 };
     });
     moveZone.addEventListener('pointermove', (e) => {
       if (e.pointerId !== this.stickId) return;
-      const R = 60;
+      const R = 60 * uiView.scale;
       let dx = e.clientX - this.stickOrigin.x, dy = e.clientY - this.stickOrigin.y;
       const l = Math.hypot(dx, dy);
       if (l > R) { dx *= R / l; dy *= R / l; }
-      this.knob.style.transform = `translate(calc(-50% + ${dx}px), calc(-50% + ${dy}px))`;
+      this.knob.style.transform = `translate(calc(-50% + ${dx / uiView.scale}px), calc(-50% + ${dy / uiView.scale}px))`;
       const dead = 0.12;
       const nx = dx / R, nz = -dy / R;
       this.input.axis = { x: Math.abs(nx) < dead ? 0 : nx, z: Math.abs(nz) < dead ? 0 : nz };

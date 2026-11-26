@@ -12,6 +12,7 @@ import { drawMap, type MapMarker } from './mapRender';
 import { formatTime, clamp } from '../core/math';
 import { POIS } from '../world/mapdata';
 import { lootLabel, lootRarity } from '../entities/loot';
+import { uiView } from './scale';
 
 export interface Prompt { key: string; text: string; sub?: string; rarity?: number; hold?: number }
 
@@ -258,7 +259,7 @@ export class Hud {
         spread = (opts.ads ? st.spreadAds : st.spreadHip) * (moving ? def.spreadMoveMul : 1) * (me.crouch ? 0.8 : 1) * (me.grounded ? 1 : 1.6) + me.w.bloom;
         shotgun = def.category === 'shotgun';
       }
-      const px = Math.max(3, (Math.tan((spread * Math.PI) / 180) / Math.tan((cam.fov * Math.PI) / 360)) * (window.innerHeight / 2));
+      const px = Math.max(3, (Math.tan((spread * Math.PI) / 180) / Math.tan((cam.fov * Math.PI) / 360)) * (uiView.h / 2));
       this.crosshair.className = `crosshair ${shotgun ? 'shotgun' : ''}`;
       this.xhParts.l.style.left = `${-px - 10}px`; this.xhParts.r.style.left = `${px}px`;
       this.xhParts.t.style.top = `${-px - 10}px`; this.xhParts.b.style.top = `${px}px`;
@@ -285,8 +286,8 @@ export class Hud {
         const r = lootRarity(opts.focusPickup.item);
         this.lootLabelEl.className = `loot-label rar-${r}`;
         this.lootLabelEl.textContent = lootLabel(opts.focusPickup.item);
-        this.lootLabelEl.style.left = `${(sp.x * 0.5 + 0.5) * window.innerWidth}px`;
-        this.lootLabelEl.style.top = `${(-sp.y * 0.5 + 0.5) * window.innerHeight}px`;
+        this.lootLabelEl.style.left = `${(sp.x * 0.5 + 0.5) * uiView.w}px`;
+        this.lootLabelEl.style.top = `${(-sp.y * 0.5 + 0.5) * uiView.h}px`;
       }
     } else this.lootLabelEl.className = 'loot-label hidden';
     // Overlays
@@ -300,7 +301,7 @@ export class Hud {
       const p = new THREE.Vector3(mk.x, (m.world.hf.heightAt(mk.x, mk.z)) + 2, mk.z).project(cam);
       if (p.z > 1 || Math.abs(p.x) > 1.1 || Math.abs(p.y) > 1.1) continue;
       const d = Math.round(Math.hypot(mk.x - view.pos.x, mk.z - view.pos.z));
-      this.markerLayer.append(h('div', { class: 'ping-marker', style: `left:${(p.x * 0.5 + 0.5) * innerWidth}px;top:${(-p.y * 0.5 + 0.5) * innerHeight}px` }, `${d} m`));
+      this.markerLayer.append(h('div', { class: 'ping-marker', style: `left:${(p.x * 0.5 + 0.5) * uiView.w}px;top:${(-p.y * 0.5 + 0.5) * uiView.h}px` }, `${d} m`));
     }
     // Zuschauer
     if (opts.spectating && !me.alive) {

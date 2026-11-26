@@ -24,6 +24,7 @@ import { MainMenu } from '../ui/menu';
 import { showResults, type Progression } from '../ui/results';
 import { renderMapBase } from '../ui/mapRender';
 import { TouchControls } from '../ui/touch';
+import { applyUiScale, uiView } from '../ui/scale';
 import { h } from '../ui/dom';
 import { lootLabel, lootRarity, type Pickup, type Chest } from '../entities/loot';
 import { dampAngle, wrapAngle, clamp } from '../core/math';
@@ -101,6 +102,7 @@ export class Game {
     addEventListener('mouseup', () => (this.dragging = false));
     addEventListener('mousemove', (e) => { if (this.dragging && this.state === 'menu') this.lobby.drag(e.movementX); });
     document.addEventListener('pointerlockchange', () => this.onLockChange());
+    applyUiScale(ui, this.input.touchMode);
     if (this.input.touchMode) {
       document.body.classList.add('touch-ui');
       this.touch = new TouchControls(ui, this.input);
@@ -302,7 +304,7 @@ export class Game {
     this.unsub = [];
     const m = this.match!;
     const me = () => m.player;
-    const project = (x: number, y: number, z: number) => { const v = new THREE.Vector3(x, y, z).project(this.rig.cam); return { x: (v.x * 0.5 + 0.5) * innerWidth, y: (-v.y * 0.5 + 0.5) * innerHeight, vis: v.z < 1 }; };
+    const project = (x: number, y: number, z: number) => { const v = new THREE.Vector3(x, y, z).project(this.rig.cam); return { x: (v.x * 0.5 + 0.5) * uiView.w, y: (-v.y * 0.5 + 0.5) * uiView.h, vis: v.z < 1 }; };
     this.unsub.push(
       bus.on('actor:damaged', (e) => {
         if (e.attackerId === me().id && e.victimId !== me().id) {

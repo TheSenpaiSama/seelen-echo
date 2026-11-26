@@ -410,3 +410,13 @@ body.touch-ui .party .notice { display: none; }
 body.touch-ui .page-scroll { max-height: calc(100vh - 130px); }
 body.touch-ui .locker-layout { height: calc(100vh - 110px); }
 body.touch-ui .item-card { height: 140px; }
+/* Hochformat-Hinweis auf Touch-Geräten */
+.rotate-hint { display: none; }
+@media (orientation: portrait) and (pointer: coarse) {
+  .rotate-hint { position: fixed; inset: 0; z-index: 100; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px; padding: 16px; text-align: center; background: var(--bg-0); color: var(--text); }
+  .rotate-hint .ph { width: 70px; height: 120px; border-radius: 14px; box-shadow: inset 0 0 0 4px var(--gold); animation: rotPhone 2s ease-in-out infinite; }
+}
+@keyframes rotPhone { 0%, 30% { transform: rotate(0); } 60%, 100% { transform: rotate(-90deg); } }
+/* Farbschema ist immer dunkel (Spieloberfläche); explizit für helle/dunkle Systemeinstellung gesetzt */
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { color-scheme: dark; } }
+:root[data-theme="dark"] { color-scheme: dark; }
