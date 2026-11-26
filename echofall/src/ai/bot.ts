@@ -99,6 +99,8 @@ export class BotBrain {
   private goalBest = Infinity;
   private goalProgressT = 0;
   private blacklist = new Map<number, number>();
+  /** Wächter-NPC: bleibt in der Nähe seines Postens */
+  guardHome: { x: number; y: number; z: number } | null = null;
   debug = '';
 
   constructor(readonly a: Actor, readonly personality: Personality, readonly difficulty: Difficulty, private ctx: BotContext, seed: number) {
@@ -147,8 +149,13 @@ export class BotBrain {
     const pois = POIS.filter((p) => p.style !== 'lake');
     const w = pois.map((p) => ({ w: Math.pow(p.lootValue, 0.5 + this.p.dropRisk) * (p.major ? 1 : 0.6) + 0.5, v: p }));
     const poi = this.rng.weighted(w);
-    const a = this.rng.range(0, Math.PI * 2), r = this.rng.range(0, poi.r * 0.8);
-    this.landing = { x: poi.x + Math.cos(a) * r, z: poi.z + Math.sin(a) * r };
+    // Landepunkt muss an Land liegen (nicht im Hafenbecken, in der Bucht oder neben der Leuchtturminsel)
+    this.landing = { x: poi.x, z: poi.z };
+    for (let i = 0; i < 25; i++) {
+      const a = this.rng.range(0, Math.PI * 2), r = this.rng.range(0, poi.r * 0.8);
+      const x = poi.x + Math.cos(a) * r, z = poi.z + Math.sin(a) * r;
+      if (this.ctx.world.hf.heightAt(x, z) > 1) { this.landing = { x, z }; break; }
+    }
     // Wildnis-Landung für Ausweicher
     if (this.personality === 'evasive' && this.rng.chance(0.5)) {
       for (let i = 0; i < 20; i++) {
@@ -255,6 +262,7 @@ export class BotBrain {
   private think(t: number) {
     const a = this.a;
     const storm = this.ctx.storm;
+    if (this.guardHome) { this.thinkGuard(t); return; }
     // Ziel wählen
     let best: Memory | null = null, bestScore = -Infinity;
     for (const m of this.mem.values()) {
@@ -340,6 +348,25 @@ export class BotBrain {
     // Ab und zu tanzen, wenn alles ruhig ist
     this.emoteCd -= this.d.think;
     if (this.emoteCd < 0 && this.rng.chance(0.02) && !best) { this.emoteCd = 40; a.input.emote = this.rng.pick(['wave', 'hop', 'cheer', 'robot'] as const); }
+  }
+
+  /** Wächter: verteidigt den Posten, verfolgt Gegner nur begrenzt, kehrt dann zurück. */
+  private thinkGuard(t: number) {
+    const a = this.a, home = this.guardHome!;
+    let best: Memory | null = null, bd = Infinity;
+    for (const m of this.mem.values()) {
+      if (t - m.t > 5) continue;
+      const dHome = Math.hypot(m.x - home.x, m.z - home.z);
+      if (dHome > 70) continue;
+      const d = Math.hypot(m.x - a.pos.x, m.z - a.pos.z);
+      if (d < bd) { bd = d; best = m; }
+    }
+    this.target = best;
+    if (best) { this.state = 'combat'; return; }
+    if (this.findHeal() >= 0 && a.hp + a.shield < 120) { this.state = 'heal'; return; }
+    const away = Math.hypot(a.pos.x - home.x, a.pos.z - home.z);
+    if (away > 6) { this.state = 'roam'; this.setMoveGoal(home.x, home.z, 'Posten'); }
+    else { this.state = 'roam'; this.goal = { type: 'none' }; this.path = []; a.input.yaw += 0.4; }
   }
 
   private setGoal(g: Goal, t: number) {

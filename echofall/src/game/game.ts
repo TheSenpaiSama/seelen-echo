@@ -643,10 +643,10 @@ export class Game {
         a.handItemId = handId;
       }
       const inAir = a.mode === 'freefall' || a.mode === 'glide' || a.mode === 'bus';
-      a.toolModel.visible = !cur && !inAir && a.mode !== 'downed' && a.alive && a.mode !== 'emote';
+      a.toolModel.visible = !cur && !inAir && a.mode !== 'downed' && a.alive && a.mode !== 'emote' && a.mode !== 'swim' && a.mode !== 'climb';
       if (a.handItem) a.handItem.visible = !inAir && a.mode !== 'emote';
       let hold: HoldType = 'none';
-      if (a.downed || inAir || !a.alive || a.mode === 'swim' || a.mode === 'climb') hold = 'none';
+      if (a.downed || inAir || !a.alive || a.mode === 'swim' || a.mode === 'climb' || a.mode === 'emote') hold = 'none';
       else if (!cur) hold = 'melee';
       else if (cur.kind === 'weapon') hold = a.animator.weapon?.hold ?? 'rifle';
       else if (cur.kind === 'consumable') hold = 'item';

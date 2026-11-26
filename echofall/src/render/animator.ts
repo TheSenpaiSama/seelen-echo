@@ -353,7 +353,7 @@ export class Animator {
     // ---------------- Waffe & IK
     const w = this.weapon;
     const sock = this.model.weaponSocket;
-    const holdingGun = (a.hold === 'rifle' || a.hold === 'pistol' || a.hold === 'launcher') && !armsFree;
+    const holdingGun = (a.hold === 'rifle' || a.hold === 'pistol' || a.hold === 'launcher') && !armsFree && !emoteArms;
     sock.visible = holdingGun;
     if (holdingGun && w) {
       const ads = sm.ads, low = sm.lowered * (1 - ads);

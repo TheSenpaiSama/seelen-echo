@@ -124,6 +124,7 @@ export class BigMapUI {
       h('div', null, h('i', { style: 'background:#fff' }), 'Nächste Zone'),
       h('div', null, h('i', { style: 'background:#2f6fbf;border-radius:2px' }), 'Versorgungslieferung'),
       h('div', null, h('i', { style: 'background:#7ef0ff' }), 'Wegpunkt (Klick)'),
+      h('div', null, h('i', { style: 'background:#d59bff;border-radius:2px;transform:rotate(45deg)' }), 'Schleier-Wächter (feindlich)'),
       h('div', { class: 'tiny muted', style: 'display:block;margin-top:8px' }, 'Goldener Ortsname = Goldrausch-Ereignis mit seltenerem Loot. M schließt.'));
     this.el = h('div', { class: 'bigmap hidden' }, frame, legend);
     root.append(this.el);

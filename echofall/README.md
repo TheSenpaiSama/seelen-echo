@@ -45,7 +45,8 @@ Voraussetzung: ein Browser mit WebGL2 und ein PC mit dedizierter oder moderner i
   Tag-Lichtstimmung mit dynamischem Wetter (Sonne, Wolken, Regen, Starkregen, Nebel, Gewitter mit Blitz & Donner).
 - **Gameplay:** 19 Waffen in 9 Kategorien, 6 Seltenheiten, Verbrauchs- und Wurfgegenstände, Loot-Tabellen, Schleier mit 7 Phasen,
   Versorgungslieferungen, „Goldrausch“-Ereignis, Niederschlagen & Wiederbeleben im Team.
-- **KI:** 6 Persönlichkeiten × 4 Schwierigkeitsgrade, Wahrnehmung nur über Sichtlinie/Geräusche (keine Wallhacks).
+- **KI:** 6 Persönlichkeiten × 4 Schwierigkeitsgrade, Wahrnehmung nur über Sichtlinie/Geräusche (keine Wallhacks);
+  feindliche Schleier-Wächter-NPCs bewachen drei wertvolle Orte.
 - **Meta:** Hauptmenü mit 3D-Lobby, Spind, Shop (nur Spielwährung), kostenloser Battle Pass (50 Stufen), tägliche/wöchentliche/Saison-Aufträge,
   Erfolge, Karriere-Statistiken, Einstellungen. Fortschritt wird lokal gespeichert.
 

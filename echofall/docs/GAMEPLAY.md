@@ -56,10 +56,13 @@ Verbrauchsgegenstände werden beim Darüberlaufen automatisch aufgenommen (absch
 1. Luftschiff fliegt auf zufälliger Route über die Insel; nach 4 s öffnen die Türen, am Ende werden alle ausgeworfen.
 2. Freier Fall → Gleiter → Landung (Ort wird erfasst).
 3. **Schleier:** 7 Phasen mit Ankündigung (weiß gestrichelt auf Karte/Minimap), Wartezeit, Bewegung und steigendem Schaden.
-4. **Ereignisse:** „Goldrausch“-Ort (mehr seltene Truhen, golden markiert), Versorgungslieferungen am Ballon in Phase 2, 4 und 6
+4. **Feindliche NPCs:** je zwei Schleier-Wächter (gepanzert, violett leuchtend, Sturmgewehr/MP/Schrotflinte) bewachen Gipfelstation,
+   Fort Eisenzahn und Grauburg. Sie verteidigen ihren Posten in ~70 m Umkreis, kehren danach zurück und lassen Loot einer seltenen Truhe fallen.
+   Auf der großen Karte als violette Rauten markiert. Sie zählen nicht zu den verbleibenden Spielern.
+5. **Ereignisse:** „Goldrausch“-Ort (mehr seltene Truhen, golden markiert), Versorgungslieferungen am Ballon in Phase 2, 4 und 6
    (rote Rauchspur, auf der Karte markiert), dynamisches Wetter.
-5. Ausscheiden: Inventar fällt als Loot heraus, Killfeed, Zuschauermodus. Im Team erst Niederschlagen, dann Ausscheiden.
-6. Sieg: letzter verbleibender Spieler bzw. letztes Team → Jubel-Emote mit Kamerafahrt, Konfetti, Ergebnisbildschirm.
+6. Ausscheiden: Inventar fällt als Loot heraus, Killfeed, Zuschauermodus. Im Team erst Niederschlagen, dann Ausscheiden.
+7. Sieg: letzter verbleibender Spieler bzw. letztes Team → Jubel-Emote mit Kamerafahrt, Konfetti, Ergebnisbildschirm.
 
 ## Fortschritt (`core/profile.ts`, `data/progression.ts`)
 

@@ -132,6 +132,15 @@ export function drawMap(ctx: CanvasRenderingContext2D, W: number, base: HTMLCanv
     ctx.fillStyle = m.color; ctx.strokeStyle = '#000'; ctx.lineWidth = 2;
     ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x - 7, y - 14); ctx.arc(x, y - 16, 7, Math.PI * 0.85, Math.PI * 0.15); ctx.closePath(); ctx.fill(); ctx.stroke();
   }
+  // Wächter-Posten (feindliche NPCs)
+  if (match && opts.big) {
+    for (const a of match.actors) {
+      if (!a.npc || !a.alive) continue;
+      const [x, y] = toPx(a.pos.x, a.pos.z);
+      ctx.fillStyle = '#d59bff'; ctx.strokeStyle = '#1a1030'; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.moveTo(x, y - 6); ctx.lineTo(x + 5, y); ctx.lineTo(x, y + 6); ctx.lineTo(x - 5, y); ctx.closePath(); ctx.fill(); ctx.stroke();
+    }
+  }
   // Team & Spieler
   if (match) {
     for (const a of match.actors) {

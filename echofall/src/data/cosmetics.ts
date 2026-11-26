@@ -145,7 +145,17 @@ export const EMOTES: readonly EmoteCosmetic[] = [
 ];
 
 export const ALL_COSMETICS: readonly Cosmetic[] = [...CHARACTERS, ...BACKPACKS, ...GLIDERS, ...TOOLS, ...WRAPS, ...EMOTES];
-export const COSMETIC_BY_ID = new Map<string, Cosmetic>(ALL_COSMETICS.map((c) => [c.id, c]));
+
+/** Nicht spielbare Figuren (NPCs). Tauchen weder im Spind noch im Shop auf. */
+export const NPC_CHARACTERS: readonly CharacterCosmetic[] = [
+  { id: 'npc_waechter', name: 'Schleier-Wächter', title: 'Feindlicher NPC', slot: 'character', rarity: Rarity.Epic, price: 0, source: 'default',
+    description: 'Vom Schleier verschluckte Wachen. Sie verteidigen ihren Posten – und ihre Beute.',
+    design: { skin: '#3a2a55', height: 1.1, build: 1.2, headShape: 'square', eyes: '#d59bff', brows: '#1a1030', mouth: 'determined',
+      hair: { style: 'bald', color: '#1a1030' }, top: { style: 'armor', main: '#2a2140', accent: '#6a3ad8', trim: '#d59bff', emblem: '#d59bff' },
+      pants: { main: '#1d1530', style: 'pants', accent: '#6a3ad8' }, shoes: '#120c1e', gloves: '#2a2140', hat: { style: 'helmet', color: '#2a2140', accent: '#d59bff' },
+      mask: { style: 'visor', color: '#d59bff', glow: '#d59bff' }, glow: '#d59bff' } },
+];
+export const COSMETIC_BY_ID = new Map<string, Cosmetic>([...ALL_COSMETICS, ...NPC_CHARACTERS].map((c) => [c.id, c]));
 export function cosmetic<T extends Cosmetic = Cosmetic>(id: string): T {
   const c = COSMETIC_BY_ID.get(id);
   if (!c) throw new Error(`Unbekanntes Kosmetik-Item ${id}`);

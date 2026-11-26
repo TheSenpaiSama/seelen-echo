@@ -54,7 +54,7 @@ export class Sky {
     this.sun.shadow.bias = -0.0004;
     this.sun.shadow.normalBias = 0.6;
     this.group.add(this.sun, this.sun.target);
-    this.hemi = new THREE.HemisphereLight('#cfe8ff', '#6b8a4a', 1.1);
+    this.hemi = new THREE.HemisphereLight('#cfe8ff', '#8a8272', 1.1);
     this.ambient = new THREE.AmbientLight('#ffffff', 0.18);
     this.group.add(this.hemi, this.ambient);
 

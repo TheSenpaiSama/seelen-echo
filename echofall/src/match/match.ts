@@ -11,6 +11,7 @@ import type { World } from '../world/world';
 import type { Effects } from '../render/effects';
 import type { ModeDef } from '../data/modes';
 import { CHARACTERS, BACKPACKS, GLIDERS, TOOLS, WRAPS, type Loadout } from '../data/cosmetics';
+import { rollLoot } from '../data/loot';
 import { WEAPONS, getWeapon, getWeaponStats } from '../data/weapons';
 import { POIS, HALF } from '../world/mapdata';
 import { Rng, clamp } from '../core/math';
@@ -98,6 +99,7 @@ export class Match {
     }
     for (const a of this.actors) { this.group.add(a.model.root); a.stats.spawnTime = 0; }
     this.totalTeams = new Set(this.actors.map((a) => a.team)).size;
+    if (!this.training) this.spawnGuards(difficulty, seed);
     this.teamsAlive = this.totalTeams;
 
     // ------------------------------------------------ Luftschiff-Route
@@ -122,9 +124,43 @@ export class Match {
       for (const sp of world.ctx.chests) if (sp.poi === hot.id && sp.kind === 'chest' && !this.loot.chests.some((c) => c.spawn === sp)) {
         this.loot.chests.push({ id: 900000 + this.loot.chests.length, spawn: sp, kind: 'chest', opened: false, openT: 0, model: null, lid: null, pos: new THREE.Vector3(sp.x, sp.y, sp.z), rotY: sp.rotY, fallVel: 0, landed: true });
       }
-      for (const a of this.actors) { a.mode = 'bus'; a.pos.copy(this.bus.pos); a.model.root.visible = false; }
+      for (const a of this.actors) { if (a.npc) continue; a.mode = 'bus'; a.pos.copy(this.bus.pos); a.model.root.visible = false; }
     } else {
       this.setupTraining();
+    }
+  }
+
+  // ================================================================= Wächter-NPCs
+  /** Feindliche NPCs bewachen wertvolle Orte (je 2). Sie zählen nicht als Teilnehmer. */
+  private spawnGuards(difficulty: Difficulty, seed: number) {
+    const posts = ['gipfelstation', 'eisenzahn', 'grauburg'];
+    const weapons = ['ar_fernwind', 'smg_wespe', 'ar_brecher', 'sg_taktik'];
+    let n = 0;
+    for (const id of posts) {
+      const poi = POIS.find((p) => p.id === id)!;
+      for (let k = 0; k < 2; k++) {
+        const g = new Actor({ name: 'Schleier-Wächter', team: 999, isPlayer: false, character: 'npc_waechter', backpack: 'bp_none', glider: 'gl_standard', tool: 'tl_klinge', wrap: 'wr_none' });
+        g.npc = true;
+        const ang = this.rng.range(0, Math.PI * 2), r = this.rng.range(4, 14);
+        const x = poi.x + Math.cos(ang) * r, z = poi.z + Math.sin(ang) * r;
+        g.pos.set(x, this.world.col.groundAt(x, z, this.world.hf.heightAt(x, z) + 3).y, z);
+        g.mode = 'ground'; g.grounded = true; g.shield = 100;
+        const wid = weapons[(n + k) % weapons.length];
+        g.inv.pickup({ type: 'weapon', id: wid, rarity: 2 });
+        g.inv.ammo[getWeapon(wid).ammo] = 120;
+        g.inv.pickup({ type: 'consumable', id: 'c_schild_klein', count: 2 });
+        this.actors.push(g);
+        this.group.add(g.model.root);
+        const brain = new BotBrain(g, 'defensive', difficulty === 'easy' ? 'easy' : 'normal', {
+          world: this.world, loot: this.loot, combat: this.combat, storm: this.storm,
+          actors: () => this.actors, isEnemy: (x, y) => x.team !== y.team, time: () => this.time,
+          teammates: () => [], leader: () => null, bus: this.bus, sight: () => this.world.weather.sight * 0.8, hearing: () => this.world.weather.hearing, openChestHold: 0.5,
+        }, seed * 7 + 900 + n);
+        brain.guardHome = g.pos.clone();
+        brain.state = 'roam';
+        this.brains.set(g, brain);
+        n++;
+      }
     }
   }
 
@@ -315,6 +351,7 @@ export class Match {
     v.stats.deathTime = this.time;
     this.combat.cancelActions(v);
     if (!this.training) this.loot.dropFromActor(v, v.inv.dumpAll());
+    if (v.npc) this.loot.burst(rollLoot(this.rng, 'rareChest'), v.pos.x, v.pos.y, v.pos.z, v.yaw + Math.PI);
     const killer = attacker && attacker !== v ? attacker : null;
     if (killer) {
       killer.stats.kills++;
@@ -330,13 +367,13 @@ export class Match {
     // Teamkameraden, die niedergeschlagen sind und keinen Retter mehr haben, scheiden aus
     const teamAlive = this.actors.filter((o) => o.team === v.team && o.alive);
     if (teamAlive.length > 0 && teamAlive.every((o) => o.downed)) for (const o of teamAlive) this.eliminate(o, killer, weaponId, false);
-    if (this.training) return;
+    if (this.training || v.npc) return;
     this.recountTeams(v.team);
     if (v === this.player) { this.playerEliminatedAt = this.time; this.spectateId = killer?.id ?? -1; }
   }
 
   private recountTeams(changedTeam: number) {
-    const alive = new Set(this.actors.filter((a) => a.alive).map((a) => a.team));
+    const alive = new Set(this.actors.filter((a) => a.alive && !a.npc).map((a) => a.team));
     if (!alive.has(changedTeam) && !this.placements.has(changedTeam)) this.placements.set(changedTeam, alive.size + 1);
     this.teamsAlive = alive.size;
     if (alive.size <= 1 && this.phase !== 'ended') {
@@ -365,7 +402,7 @@ export class Match {
     if (this.killFeed.length > 8) this.killFeed.shift();
   }
 
-  get aliveCount() { return this.actors.filter((a) => a.alive && !this.training).length; }
+  get aliveCount() { return this.actors.filter((a) => a.alive && !a.npc && !this.training).length; }
   placementOf(team: number) { return this.placements.get(team) ?? this.teamsAlive; }
 
   /** Spieler verlässt die Runde vorzeitig (nach Ausscheiden). */
@@ -407,9 +444,9 @@ export class Match {
   spectateTarget(): Actor | null {
     const mate = this.actors.find((a) => a.alive && a.team === this.player.team && a !== this.player);
     if (mate) return mate;
-    const k = this.actors.find((a) => a.id === this.spectateId && a.alive);
+    const k = this.actors.find((a) => a.id === this.spectateId && a.alive && !a.npc);
     if (k) return k;
-    return this.actors.find((a) => a.alive) ?? null;
+    return this.actors.find((a) => a.alive && !a.npc) ?? null;
   }
 }
 

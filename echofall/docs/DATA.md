@@ -33,8 +33,8 @@ Die Faktoren gelten **relativ zur niedrigsten Seltenheit, in der eine Waffe exis
 | **Spatz** | Pistole | Leichte Munition | semi | Gewöhnlich, Ungewöhnlich, Selten, Episch | 25 | ×1.8 | 6.5/s | 16 | 1.4 s | 2.2° / 0.8° | 104 → 131 |
 | **Mondrevolver** | Pistole | Schwere Munition | semi | Selten, Episch, Legendär | 58 | ×2 | 1.6/s | 6 | 2.2 s | 2° / 0.3° | 58 → 71 |
 | **Lawine** | Leichtes MG | Mittlere Munition | auto | Ungewöhnlich, Selten, Episch, Legendär | 24 | ×1.4 | 9/s | 80 | 4.8 s | 4.5° / 1.6° | 140 → 179 |
-| **Feuerwerk-Werfer** | Sprengwaffe | Raketen | semi | Episch, Legendär | 105 (Fläche 6 m) | ×1 | 0.8/s | 1 | 2.9 s | 1.5° / 0.2° | 25 → 26 |
-| **Pochender Granatwerfer** | Sprengwaffe | Raketen | semi | Selten, Episch, Legendär | 75 (Fläche 5 m) | ×1 | 1.4/s | 6 | 3.2 s | 1.5° / 0.5° | 60 → 67 |
+| **Feuerwerk-Werfer** | Sprengwaffe | Raketen | semi | Episch, Legendär | 105 (Fläche 6 m) | ×1 | 0.8/s | 1 | 2.9 s | 1.5° / 0.2° | 25 → 28 |
+| **Pochender Granatwerfer** | Sprengwaffe | Raketen | semi | Selten, Episch, Legendär | 75 (Fläche 5 m) | ×1 | 1.4/s | 6 | 3.2 s | 1.5° / 0.5° | 60 → 74 |
 | **Prisma-Werfer** | Spezialwaffe | Echo-Zellen | auto | Episch, Legendär | 32 | ×1 | 3.2/s | 12 | 2.4 s | 1.8° / 0.8° | 62 → 69 |
 | **Echo-Lanze** | Spezialwaffe | Echo-Zellen | charge | Mythisch | 115 | ×1.5 | 0.9/s | 4 | 2.6 s | 0.6° / 0° | 65 → 65 |
 | **Sturmbringer** | Spezialwaffe | Mittlere Munition | auto | Mythisch | 31 | ×1.5 | 7/s | 40 | 2.0 s | 2.8° / 0.5° | 161 → 161 |

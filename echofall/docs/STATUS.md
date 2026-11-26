@@ -23,6 +23,8 @@ SwiftShader) mit Screenshots und Konsolenprüfung (keine Fehler).
 | Komplette Runde mit 29 Bots bis zum Sieg | Headless-Simulation (≈ 10 Spielminuten in < 2 s) |
 | Bots: Landen, Truhen öffnen, Waffen/Munition aufheben, kämpfen, Sturm ausweichen | Simulation mit Zustandsprotokoll |
 | Fortschritt: XP → Level/Battle Pass, Aufträge, Shopkauf nur mit Spielwährung | Unit-Tests |
+| Duo/Squad: Niederschlagen, Wiederbeleben, Teamwertung; Wächter-NPCs zählen nicht als Teilnehmer | Simulation (Duo & Squad bis zum Sieg) |
+| Siegpräsentation (Jubel-Emote, Kamerafahrt, Banner) und Ergebnisbildschirm mit XP/Battle Pass | E2E mit Screenshots |
 | Karte, Minimap, Kompass, HUD | Screenshots |
 
 ## Funktioniert, aber vereinfacht
@@ -35,7 +37,8 @@ SwiftShader) mit Screenshots und Konsolenprüfung (keine Fehler).
 - **KI-Navigation:** kein Navmesh; Wegpunkte aus Gebäudedaten (Türen, Treppen, Innen-Durchgänge) + Fühler-Ausweichen + Feststeck-Erkennung.
   In engen Strukturen kann ein Bot kurz hängen bleiben; unerreichbare Ziele werden nach 7 s aufgegeben.
 - **Höhlen:** Die Kristallgrotte ist eine begehbare Felsformation über dem Terrain (das Höhenfeld kann keine Überhänge abbilden).
-- **NPCs:** Keine Händler- oder Wächter-NPCs; Weltereignisse sind Goldrausch-Ort, Versorgungslieferungen und Wetter.
+- **NPCs:** Es gibt feindliche **Schleier-Wächter** (je 2 an Gipfelstation, Fort Eisenzahn und Grauburg), die ihren Posten verteidigen und
+  beim Besiegen seltenen Loot fallen lassen. Neutrale NPCs (Händler, Werkbänke) gibt es noch nicht.
 - **Audio:** komplett synthetisiert (WebAudio). Klingt eigenständig und unterscheidbar, aber nicht wie aufgenommene Foley-Sounds.
 - **Sichtweite:** Charaktere über 140 m nutzen ein vereinfachtes Modell ohne Animation.
 
@@ -59,4 +62,4 @@ SwiftShader) mit Screenshots und Konsolenprüfung (keine Fehler).
 1. Leistungsprofil auf echter Hardware, ggf. Instancing für Gebäudedetails und Charakter-LOD-Stufen.
 2. Autoritativer Server (siehe `MULTIPLAYER.md`).
 3. Austausch der prozeduralen Modelle gegen handgefertigte glTF-Assets im gleichen Stil.
-4. Navmesh für die KI, NPC-Händler/Wächter, weitere Spielmodi.
+4. Navmesh für die KI, neutrale NPCs (Händler, Werkbänke), weitere Spielmodi.

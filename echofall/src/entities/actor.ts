@@ -44,6 +44,8 @@ export class Actor {
   name: string;
   team: number;
   isPlayer: boolean;
+  /** Nicht-Spieler-Figur (zählt nicht zu den verbleibenden Teilnehmern) */
+  npc = false;
   readonly pos = new THREE.Vector3();
   readonly vel = new THREE.Vector3();
   yaw = 0; pitch = 0; moveYaw = 0;

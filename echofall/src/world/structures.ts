@@ -368,8 +368,9 @@ function awning(ctx: BuildCtx, side: Side, minX: number, minZ: number, maxX: num
 function shopSign(ctx: BuildCtx, s: HouseSpec, minX: number, minZ: number, maxX: number, y: number, color: string) {
   const w = Math.min(5, (maxX - minX) * 0.6);
   const cx = (minX + maxX) / 2 - (s.w >= 12 ? (maxX - minX) * 0.18 : 0);
-  ctx.solid(cx - w / 2, y, minZ - 0.25, cx + w / 2, y + 0.8, minZ - 0.05, 'glow', color, null);
-  ctx.solid(cx - w / 2 - 0.1, y - 0.08, minZ - 0.3, cx + w / 2 + 0.1, y + 0.88, minZ - 0.22, 'paint', '#2a2a30', null);
+  // Dunkler Rahmen an der Wand, davor die leuchtende Schildfläche
+  ctx.solid(cx - w / 2 - 0.1, y - 0.08, minZ - 0.12, cx + w / 2 + 0.1, y + 0.88, minZ, 'paint', '#2a2a30', null);
+  ctx.solid(cx - w / 2, y, minZ - 0.2, cx + w / 2, y + 0.8, minZ - 0.12, 'glow', color, null);
 }
 
 function rooftopClutter(ctx: BuildCtx, minX: number, minZ: number, maxX: number, maxZ: number, y: number) {
