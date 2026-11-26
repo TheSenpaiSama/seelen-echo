@@ -1,0 +1,227 @@
+// Setzt die gesamte Spielwelt zusammen und verwaltet ihre Laufzeit (Türen, zerstörbare Objekte, Lichter, Animationen).
+import * as THREE from 'three';
+import { Heightfield } from './heightfield';
+import { CollisionWorld, type Box } from './collision';
+import { BuildCtx, type DoorSpec, type BreakableSpec } from './buildctx';
+import { buildAllPois } from './pois';
+import { buildTerrain, buildWater, buildVegetation, GrassField } from './terrain';
+import { Sky } from './sky';
+import { Weather } from './weather';
+import { MAP_SEED } from './mapdata';
+import { windUniforms } from '../render/materials';
+import { GeoBuilder } from '../render/builder';
+
+export interface WorldStats { boxes: number; ramps: number; cyls: number; buildings: number; chests: number; loot: number; trees: number; doors: number; breakables: number; buildMs: number }
+
+export class World {
+  readonly hf: Heightfield;
+  readonly col: CollisionWorld;
+  readonly ctx: BuildCtx;
+  readonly root = new THREE.Group();
+  readonly sky: Sky;
+  readonly weather: Weather;
+  readonly grass: GrassField;
+  readonly waterUniforms: Record<string, THREE.IUniform>;
+  readonly stats: WorldStats;
+  private lightPool: THREE.PointLight[] = [];
+  private breakIndex = new Map<number, { mesh: THREE.InstancedMesh | THREE.Object3D; i: number; m: THREE.Matrix4 }>();
+  private breakHp = new Map<number, number>();
+  private doorsAnimating = new Set<DoorSpec>();
+
+  constructor(readonly scene: THREE.Scene, quality: 'low' | 'medium' | 'high') {
+    const t0 = performance.now();
+    this.hf = new Heightfield();
+    this.col = new CollisionWorld(this.hf);
+    this.ctx = new BuildCtx(this.col, this.hf, MAP_SEED);
+    buildAllPois(this.ctx);
+
+    const terrain = buildTerrain(this.hf);
+    this.root.add(terrain);
+    this.ctx.batch.build(this.root, { castShadow: quality !== 'low' });
+    const water = buildWater(this.hf);
+    this.waterUniforms = water.uniforms;
+    this.root.add(water.mesh);
+    const veg = buildVegetation(this.hf, this.col, MAP_SEED + 3);
+    this.root.add(veg.group);
+    this.grass = new GrassField(this.hf, quality === 'high' ? 14000 : quality === 'medium' ? 8000 : 0);
+    if (quality !== 'low') this.root.add(this.grass.mesh);
+    this.root.add(this.ctx.dynamic);
+    this.buildDoors();
+    this.buildBreakables();
+    for (let i = 0; i < (quality === 'low' ? 2 : 6); i++) {
+      const l = new THREE.PointLight('#ffd9a0', 0, 22, 1.6);
+      this.lightPool.push(l);
+      this.root.add(l);
+    }
+    scene.add(this.root);
+    this.sky = new Sky(scene);
+    this.weather = new Weather(scene, this.sky, MAP_SEED);
+    if (quality === 'low') this.sky.sun.castShadow = false;
+
+    this.stats = {
+      boxes: this.col.boxes.length, ramps: this.col.ramps.length, cyls: this.col.cyls.length, buildings: this.ctx.buildings.length,
+      chests: this.ctx.chests.length, loot: this.ctx.loot.length, trees: veg.count, doors: this.ctx.doors.length, breakables: this.ctx.breakables.length,
+      buildMs: Math.round(performance.now() - t0),
+    };
+  }
+
+  // ------------------------------------------------ Türen
+  private buildDoors() {
+    const doorGeoCache = new Map<string, THREE.Group>();
+    for (const d of this.ctx.doors) {
+      let proto = doorGeoCache.get(d.color);
+      if (!proto) {
+        const b = new GeoBuilder();
+        b.box(d.width - 0.04, d.height - 0.04, 0.08, d.color, { pos: [d.width / 2, d.height / 2, 0], r: 0.02, mat: 'wood' });
+        b.box(d.width * 0.7, d.height * 0.32, 0.1, d.color, { pos: [d.width / 2, d.height * 0.7, 0], r: 0.02, mat: 'paint' });
+        b.box(d.width * 0.7, d.height * 0.32, 0.1, d.color, { pos: [d.width / 2, d.height * 0.3, 0], r: 0.02, mat: 'paint' });
+        b.sphere(0.06, '#e2b33c', { pos: [d.width - 0.18, 1.05, 0.08], mat: 'metal' });
+        b.sphere(0.06, '#e2b33c', { pos: [d.width - 0.18, 1.05, -0.08], mat: 'metal' });
+        proto = b.build();
+        doorGeoCache.set(d.color, proto);
+      }
+      const mesh = proto.clone();
+      mesh.position.set(d.hx, d.y, d.hz);
+      mesh.rotation.y = d.axis === 'x' ? 0 : -Math.PI / 2;
+      mesh.userData.baseRot = mesh.rotation.y;
+      d.mesh = mesh;
+      this.root.add(mesh);
+    }
+  }
+
+  toggleDoor(d: DoorSpec, forceOpen?: boolean, fromX?: number, fromZ?: number) {
+    const open = forceOpen ?? !d.open;
+    if (open === d.open) return;
+    d.open = open;
+    // Tür öffnet vom Nutzer weg
+    if (open && fromX !== undefined && fromZ !== undefined) {
+      const side = d.axis === 'x' ? Math.sign(fromZ - d.hz) : Math.sign(fromX - d.hx);
+      d.openSign = side >= 0 ? -1 : 1;
+    }
+    d.box.enabled = !open;
+    this.doorsAnimating.add(d);
+  }
+
+  doorNear(x: number, y: number, z: number, r: number): DoorSpec | null {
+    let best: DoorSpec | null = null, bd = r;
+    for (const d of this.ctx.doors) {
+      if (Math.abs(d.y - y) > 2.5) continue;
+      const cx = d.axis === 'x' ? d.hx + d.width / 2 : d.hx, cz = d.axis === 'x' ? d.hz : d.hz + d.width / 2;
+      const dist = Math.hypot(cx - x, cz - z);
+      if (dist < bd) { bd = dist; best = d; }
+    }
+    return best;
+  }
+
+  // ------------------------------------------------ Zerstörbare Objekte
+  private buildBreakables() {
+    const crates = this.ctx.breakables.filter((b) => b.kind === 'crate');
+    const barrels = this.ctx.breakables.filter((b) => b.kind === 'barrel');
+    const cb = new GeoBuilder();
+    cb.box(1, 1, 1, '#b58552', { pos: [0, 0.5, 0], r: 0.04, mat: 'wood' });
+    for (const s of [-1, 1]) {
+      cb.box(1.04, 0.12, 0.12, '#7a5530', { pos: [0, 0.5 + s * 0.42, 0.47], r: 0.01 });
+      cb.box(1.04, 0.12, 0.12, '#7a5530', { pos: [0, 0.5 + s * 0.42, -0.47], r: 0.01 });
+      cb.box(0.12, 0.12, 1.04, '#7a5530', { pos: [0.47, 0.5 + s * 0.42, 0], r: 0.01 });
+      cb.box(0.12, 0.12, 1.04, '#7a5530', { pos: [-0.47, 0.5 + s * 0.42, 0], r: 0.01 });
+    }
+    const cg = cb.buildGeometry('wood')!;
+    const cg2 = cb.buildGeometry('paint')!;
+    const bb = new GeoBuilder();
+    bb.cyl(0.4, 0.4, 1.2, '#ffffff', { pos: [0, 0.6, 0], seg: 16 });
+    bb.torus(0.4, 0.04, '#d8d8d8', { pos: [0, 0.3, 0], rot: [Math.PI / 2, 0, 0] });
+    bb.torus(0.4, 0.04, '#d8d8d8', { pos: [0, 0.9, 0], rot: [Math.PI / 2, 0, 0] });
+    const bg = bb.buildGeometry('paint')!;
+    const mk = (geo: THREE.BufferGeometry, mat: THREE.Material, list: BreakableSpec[]) => {
+      const im = new THREE.InstancedMesh(geo, mat, Math.max(1, list.length));
+      im.castShadow = im.receiveShadow = true;
+      im.count = list.length;
+      const m = new THREE.Matrix4(), c = new THREE.Color();
+      list.forEach((b, i) => {
+        const bx = b.box;
+        const sx = bx.maxX - bx.minX, sy = bx.maxY - bx.minY, sz = bx.maxZ - bx.minZ;
+        m.compose(new THREE.Vector3((bx.minX + bx.maxX) / 2, bx.minY, (bx.minZ + bx.maxZ) / 2), new THREE.Quaternion(), new THREE.Vector3(b.kind === 'barrel' ? sx / 0.8 : sx, b.kind === 'barrel' ? sy / 1.2 : sy, b.kind === 'barrel' ? sz / 0.8 : sz));
+        im.setMatrixAt(i, m);
+        im.setColorAt(i, c.set(b.kind === 'barrel' ? b.color : '#ffffff'));
+        this.breakIndex.set(b.id, { mesh: im, i, m: m.clone() });
+        this.breakHp.set(b.id, b.hp);
+      });
+      im.computeBoundingSphere();
+      this.root.add(im);
+      return im;
+    };
+    const mats = { wood: new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.85 }), metal: new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.45, metalness: 0.5 }) };
+    mk(cg, mats.wood, crates);
+    const crateBands = mk(cg2, mats.wood, crates);
+    crates.forEach((b) => { const e = this.breakIndex.get(b.id)!; this.breakIndex.set(-1 - b.id, { mesh: crateBands, i: e.i, m: e.m }); });
+    mk(bg, mats.metal, barrels);
+  }
+
+  /** Fügt einem zerstörbaren Objekt Schaden zu. Gibt true zurück, wenn es zerstört wurde. */
+  damageBreakable(box: Box, dmg: number): BreakableSpec | null {
+    const b = box.ref as BreakableSpec | undefined;
+    if (!b || !box.enabled) return null;
+    b.hp -= dmg;
+    if (b.hp > 0) return null;
+    box.enabled = false;
+    const hide = (key: number) => {
+      const e = this.breakIndex.get(key);
+      if (!e) return;
+      const im = e.mesh as THREE.InstancedMesh;
+      const m = new THREE.Matrix4().makeScale(0, 0, 0);
+      im.setMatrixAt(e.i, m);
+      im.instanceMatrix.needsUpdate = true;
+    };
+    hide(b.id); hide(-1 - b.id);
+    return b;
+  }
+
+  /** Setzt Türen und zerstörbare Objekte für eine neue Runde zurück. */
+  resetDynamic() {
+    for (const d of this.ctx.doors) { d.open = false; d.angle = 0; d.box.enabled = true; if (d.mesh) d.mesh.rotation.y = d.mesh.userData.baseRot as number; }
+    this.doorsAnimating.clear();
+    const touched = new Set<THREE.InstancedMesh>();
+    for (const b of this.ctx.breakables) {
+      b.hp = this.breakHp.get(b.id) ?? b.hp;
+      b.box.enabled = true;
+      for (const key of [b.id, -1 - b.id]) {
+        const e = this.breakIndex.get(key);
+        if (!e) continue;
+        const im = e.mesh as THREE.InstancedMesh;
+        im.setMatrixAt(e.i, e.m);
+        touched.add(im);
+      }
+    }
+    for (const im of touched) im.instanceMatrix.needsUpdate = true;
+  }
+
+  // ------------------------------------------------ Laufzeit
+  update(dt: number, t: number, cam: THREE.Vector3, viewDistance: number) {
+    windUniforms.uTime.value = t;
+    this.waterUniforms.uTime.value = t;
+    this.waterUniforms.uRain.value = this.weather.rainAmount;
+    this.waterUniforms.uSunDir.value.copy(this.sky.sunDir);
+    for (const a of this.ctx.animated) a.update(dt, t);
+    this.grass.update(cam.x, cam.z);
+    this.weather.update(dt, cam, viewDistance);
+    this.sky.update(dt, t, cam, this.weather.wind);
+    // Türanimation
+    for (const d of this.doorsAnimating) {
+      const target = d.open ? d.openSign * Math.PI * 0.5 : 0;
+      d.angle += (target - d.angle) * (1 - Math.exp(-dt * 12));
+      if (Math.abs(target - d.angle) < 0.01) { d.angle = target; this.doorsAnimating.delete(d); }
+      if (d.mesh) d.mesh.rotation.y = (d.mesh.userData.baseRot as number) + d.angle;
+    }
+    // Die nächstgelegenen Lichtquellen werden zu echten Punktlichtern
+    const lights = this.ctx.lights;
+    const near = lights.map((l) => ({ l, d: (l.x - cam.x) ** 2 + (l.y - cam.y) ** 2 + (l.z - cam.z) ** 2 })).sort((a, b) => a.d - b.d);
+    this.lightPool.forEach((pl, i) => {
+      const e = near[i];
+      if (e && e.d < 90 * 90) {
+        pl.position.set(e.l.x, e.l.y, e.l.z);
+        pl.color.set(e.l.color);
+        pl.intensity = 18 * (1 - Math.sqrt(e.d) / 90);
+      } else pl.intensity = 0;
+    });
+  }
+}
