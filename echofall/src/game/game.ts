@@ -23,6 +23,7 @@ import { InventoryUI, BigMapUI, PauseUI } from '../ui/overlays';
 import { MainMenu } from '../ui/menu';
 import { showResults, type Progression } from '../ui/results';
 import { renderMapBase } from '../ui/mapRender';
+import { TouchControls } from '../ui/touch';
 import { h } from '../ui/dom';
 import { lootLabel, lootRarity, type Pickup, type Chest } from '../entities/loot';
 import { dampAngle, wrapAngle, clamp } from '../core/math';
@@ -77,6 +78,7 @@ export class Game {
   private emoteAnims: import('../data/cosmetics').EmoteAnim[] = [];
   private loadingEl: HTMLElement | null = null;
   private prevPlayerAlive = true;
+  private touch: TouchControls | null = null;
   readonly debug = { godMode: false, timeScale: 1 };
 
   constructor(canvas: HTMLCanvasElement, ui: HTMLElement) {
@@ -99,6 +101,23 @@ export class Game {
     addEventListener('mouseup', () => (this.dragging = false));
     addEventListener('mousemove', (e) => { if (this.dragging && this.state === 'menu') this.lobby.drag(e.movementX); });
     document.addEventListener('pointerlockchange', () => this.onLockChange());
+    if (this.input.touchMode) {
+      document.body.classList.add('touch-ui');
+      this.touch = new TouchControls(ui, this.input);
+      this.touch.onInventory = () => this.toggleInventory();
+      this.touch.onMap = () => this.toggleMap();
+      this.touch.onPause = () => this.openPause();
+    }
+    // App geht in den Hintergrund (Android): Runde pausieren
+    (window as unknown as { __echofallPause: () => void }).__echofallPause = () => { if (this.state === 'match' && !this.paused && this.match?.phase !== 'ended') this.openPause(); };
+    // Android-Zurück-Taste (aus der App-Hülle aufgerufen): true = verarbeitet
+    (window as unknown as { __echofallBack: () => boolean }).__echofallBack = () => {
+      if (this.state !== 'match') return false;
+      if (this.settingsOverlay) { this.settingsOverlay.remove(); this.settingsOverlay = null; return true; }
+      if (this.inv.open || this.bigmap.open) { this.inv.toggle(false); this.bigmap.toggle(false); this.touch?.setOverlay(false); this.input.requestLock(); return true; }
+      if (this.pauseUI.open) this.pauseUI.onResume(); else this.openPause();
+      return true;
+    };
     addEventListener('keydown', (e) => this.onKey(e));
     this.showTitle();
     this.loop();
@@ -109,7 +128,7 @@ export class Game {
     this.state = 'title';
     const el = h('div', { class: 'title-screen fade-in' },
       h('div', { class: 'logo' }, 'Echofall', h('small', null, 'Battle Royale')),
-      h('div', { class: 'press' }, 'Klicken zum Starten'),
+      h('div', { class: 'press' }, this.input.touchMode ? 'Tippen zum Starten' : 'Klicken zum Starten'),
       h('div', { class: 'legal' }, 'Ein eigenständiges Third-Person-Battle-Royale ohne Baumodus. Läuft offline gegen KI-Bots. Online-Multiplayer ist in Entwicklung.'));
     el.addEventListener('click', () => { audio.init(); this.applySettings(profile.data.settings); audio.uiConfirm(); el.remove(); this.showMenu(); });
     this.ui.append(el);
@@ -185,6 +204,7 @@ export class Game {
     this.hud.base = this.mapBase;
     this.hud.show(false);
     this.hud.onLeave = () => this.endMatchNow();
+    this.hud.onSlotTap = (i) => this.touch?.tap(i === 0 ? 'KeyX' : `Digit${i}`);
     this.inv = new InventoryUI(this.ui);
     this.inv.onDrop = (slot) => {
       const p = this.match?.player; if (!p) return;
@@ -227,6 +247,7 @@ export class Game {
     this.state = 'results';
     this.input.exitLock();
     this.hud.show(false);
+    this.touch?.show(false);
     this.inv.toggle(false); this.bigmap.toggle(false);
     this.showClickOverlay(false);
     const prog = this.applyProgression();
@@ -355,15 +376,9 @@ export class Game {
     if (this.state !== 'match' || !this.match) return;
     if (e.code === 'Tab') {
       e.preventDefault();
-      if (this.pauseUI.open) return;
-      this.bigmap.toggle(false);
-      this.inv.toggle();
-      if (this.inv.open) { this.inv.render(this.match.player); this.input.exitLock(); } else this.input.requestLock();
+      this.toggleInventory();
     } else if (e.code === 'KeyM') {
-      if (this.pauseUI.open) return;
-      this.inv.toggle(false);
-      this.bigmap.toggle();
-      if (this.bigmap.open) this.input.exitLock(); else this.input.requestLock();
+      this.toggleMap();
     } else if (e.code === 'Escape') {
       if (this.settingsOverlay) { this.settingsOverlay.remove(); this.settingsOverlay = null; return; }
       if (this.inv.open || this.bigmap.open) { this.inv.toggle(false); this.bigmap.toggle(false); this.input.requestLock(); return; }
@@ -374,6 +389,28 @@ export class Game {
       if (hit) { this.hud.markers = [{ x: hit.x, z: hit.z, color: '#7ef0ff' }]; audio.uiConfirm(); }
       void p;
     }
+  }
+
+  toggleInventory() {
+    if (this.state !== 'match' || !this.match || this.pauseUI.open) return;
+    this.bigmap.toggle(false);
+    this.inv.toggle();
+    if (this.inv.open) { this.inv.render(this.match.player); this.input.exitLock(); } else this.input.requestLock();
+    this.touch?.setOverlay(this.inv.open);
+  }
+  toggleMap() {
+    if (this.state !== 'match' || !this.match || this.pauseUI.open) return;
+    this.inv.toggle(false);
+    this.bigmap.toggle();
+    if (this.bigmap.open) this.input.exitLock(); else this.input.requestLock();
+    this.touch?.setOverlay(this.bigmap.open);
+  }
+  openPause() {
+    if (this.state !== 'match') return;
+    this.inv.toggle(false); this.bigmap.toggle(false); this.touch?.setOverlay(false);
+    this.paused = true;
+    this.pauseUI.toggle(true);
+    this.input.exitLock();
   }
 
   private onLockChange() {
@@ -387,6 +424,7 @@ export class Game {
   }
 
   private showClickOverlay(v: boolean) {
+    if (this.input.touchMode) v = false;
     if (v && !this.clickOverlay) {
       this.clickOverlay = h('div', { class: 'panel click-to-play' }, h('div', { class: 'display', style: 'font-size:22px' }, 'Klicken zum Spielen'), h('div', { class: 'tiny muted' }, 'Die Maus wird für die Kamera eingefangen. ESC gibt sie frei.'));
       this.clickOverlay.addEventListener('click', () => this.input.requestLock());
@@ -509,6 +547,15 @@ export class Game {
       });
     }
     audio.setListener(camPos, this.rig.yaw);
+    // Touch-Steuerung
+    if (this.touch) {
+      const show = this.state === 'match' && !this.paused && this.victoryT < 0 && p.alive && !this.settingsOverlay;
+      if (show !== !this.touch.el.classList.contains('hidden')) this.touch.show(show);
+      if (show) {
+        this.touch.setInteract(this.currentPrompt ? this.currentPrompt.text : null);
+        this.touch.setJumpLabel(p.mode === 'bus' ? 'Absprung' : p.mode === 'freefall' ? 'Gleiter' : 'Sprung');
+      }
+    }
     // HUD
     if (this.state === 'match') {
       const prompt = this.currentPrompt;

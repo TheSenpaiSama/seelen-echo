@@ -2,7 +2,19 @@
 <html lang="de">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" id="vp" content="width=device-width, initial-scale=1.0" />
+  <script>
+    // Handys: virtuelle Layoutbreite so wählen, dass die Höhe ~640 CSS-Pixel beträgt (UI ist für 1280×720 entworfen)
+    (function () {
+      try {
+        if (!matchMedia('(pointer: coarse)').matches) return;
+        var w = Math.max(screen.width, screen.height), hgt = Math.min(screen.width, screen.height);
+        if (hgt >= 640) return;
+        var vw = Math.round(640 * w / hgt);
+        document.getElementById('vp').setAttribute('content', 'width=' + vw + ', user-scalable=no');
+      } catch (e) {}
+    })();
+  </script>
   <title>ECHOFALL</title>
   <meta name="description" content="ECHOFALL – stilisiertes Third-Person Battle Royale ohne Baumodus." />
 </head>

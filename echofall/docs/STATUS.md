@@ -42,11 +42,20 @@ SwiftShader) mit Screenshots und Konsolenprüfung (keine Fehler).
 - **Audio:** komplett synthetisiert (WebAudio). Klingt eigenständig und unterscheidbar, aber nicht wie aufgenommene Foley-Sounds.
 - **Sichtweite:** Charaktere über 140 m nutzen ein vereinfachtes Modell ohne Animation.
 
+## Android-APK
+
+- Gebaut ohne Gradle aus Ubuntu-Paketen (`android/build-apk.sh`), Signatur v2/v3 geprüft, Inhalt mit `aapt dump` geprüft.
+- Das Web-Bundle aus der APK wurde im Headless-Chromium mit Handy-Emulation (Touch, Querformat) getestet: Start, Runde, Touch-Joystick
+  (Sprint 8,2 m/s), Wischen zum Umsehen, Absprung-Knopf, Inventar, Pause, Zurück-Taste – ohne Fehler.
+- **Nicht** auf einem echten Android-Gerät oder Emulator getestet (in der Build-Umgebung nicht verfügbar). Leistung auf Handys ist
+  ungemessen; bei Rucklern: Einstellungen → Qualität „Niedrig“, Renderauflösung 50–60 %, weniger Bots.
+- Ziel-API 34 bei Kompilierung gegen API 23 (die Hülle nutzt nur alte, stabile APIs).
+
 ## Fehlt
 
 - **Online-Multiplayer** (Server, Matchmaking, Freunde, Party mit echten Menschen) – siehe `MULTIPLAYER.md`. Das Spiel behauptet das nirgends.
 - Zusätzliche Modi (Team-Deathmatch, Capture the Point, Waffenrotation, private Matches) – im Menü als „in Entwicklung“ markiert, nicht klickbar.
-- Mobile/Touch- und Controller-Steuerung, Tastenbelegung ändern.
+- Controller-Steuerung, Tastenbelegung ändern, Anpassen der Touch-Knöpfe.
 - Lokalisierung (UI ist deutsch).
 
 ## Bekannte Grenzen

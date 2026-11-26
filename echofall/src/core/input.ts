@@ -8,6 +8,10 @@ export class Input {
   wheel = 0;
   locked = false;
   enabled = true;
+  /** Touch-Bedienung aktiv (Handy/Tablet): kein Pointer-Lock, Joystick statt WASD */
+  readonly touchMode = isTouchDevice();
+  /** Analoger Bewegungsvektor vom virtuellen Joystick (x = rechts, z = vorwärts), null = keine Eingabe */
+  axis: { x: number; z: number } | null = null;
   private canvas: HTMLElement;
 
   constructor(canvas: HTMLElement) {
@@ -34,7 +38,7 @@ export class Input {
       this.released.add(code);
     });
     window.addEventListener('mousemove', (e) => {
-      if (!this.locked) return;
+      if (!this.locked || this.touchMode) return;
       this.mouseDX += e.movementX;
       this.mouseDY += e.movementY;
     });
@@ -47,14 +51,21 @@ export class Input {
     });
   }
 
+  /** Umsehen per Touch (Pixel-Deltas, werden wie Mausbewegungen verarbeitet). */
+  addLook(dx: number, dy: number) { this.mouseDX += dx; this.mouseDY += dy; }
+
   requestLock() {
+    if (this.touchMode) { this.locked = true; return; }
     if (document.pointerLockElement === this.canvas) return;
     try {
       const r = (this.canvas as any).requestPointerLock?.({ unadjustedMovement: false });
       if (r && typeof r.catch === 'function') r.catch(() => { /* Nutzer muss erneut klicken */ });
     } catch { /* nicht unterstützt */ }
   }
-  exitLock() { if (document.pointerLockElement) document.exitPointerLock(); }
+  exitLock() {
+    if (this.touchMode) { this.locked = false; return; }
+    if (document.pointerLockElement) document.exitPointerLock();
+  }
 
   isDown(code: string) { return this.down.has(code); }
   wasPressed(code: string) { return this.pressed.has(code); }
@@ -73,4 +84,8 @@ export class Input {
     this.mouseDY = 0;
     this.wheel = 0;
   }
+}
+
+export function isTouchDevice(): boolean {
+  try { return matchMedia('(pointer: coarse)').matches || ('ontouchstart' in window && navigator.maxTouchPoints > 0); } catch { return false; }
 }

@@ -76,6 +76,10 @@ export class InventoryUI {
     const s = this.focus >= 0 ? a.inv.slots[this.focus] : null;
     if (!s) { this.detail.append(h('div', { class: 'muted' }, 'Wähle einen Gegenstand, um Details zu sehen.')); return; }
     const r = itemRarity(s);
+    const drop = h('button', { class: 'btn small ghost', style: 'align-self:flex-start' }, h('span', null, 'Ablegen'));
+    const slot = this.focus;
+    drop.addEventListener('click', () => { this.onDrop(slot); audio.uiClick(); this.render(a); });
+    this.detail.append(drop);
     this.detail.append(h('div', { class: `rcard rar-${r} bigthumb`, style: `background-image:url(${s.kind === 'weapon' ? weaponThumb(s.id, s.rarity) : itemThumb(s.id)});height:160px;background-size:contain;background-repeat:no-repeat;background-position:center` }));
     this.detail.append(h('div', { class: `rname rar-${r}` }, RARITIES[r].name), h('div', { class: 'h2', style: 'margin:0' }, itemName(s)));
     if (s.kind === 'weapon') {

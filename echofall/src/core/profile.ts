@@ -60,6 +60,13 @@ function pickQuests(pool: readonly QuestDef[], n: number, key: string): QuestPro
   return rng.shuffle([...pool]).slice(0, n).map((q) => ({ id: q.id, progress: 0, done: false }));
 }
 
+/** Sparsamere Voreinstellungen für Handys/Tablets. */
+function deviceDefaults(): Settings {
+  let touch = false;
+  try { touch = matchMedia('(pointer: coarse)').matches; } catch { /* kein DOM */ }
+  return touch ? { ...DEFAULT_SETTINGS, quality: 'medium', shadows: false, renderScale: 0.7, viewDistance: 650, botCount: 19, fov: 74, cameraShake: 0.6 } : { ...DEFAULT_SETTINGS };
+}
+
 export function freshProfile(): Profile {
   return {
     version: 1, name: 'Spieler', level: 1, xp: 0, totalXp: 0, shards: 500,
@@ -70,7 +77,7 @@ export function freshProfile(): Profile {
     season: SEASON_QUESTS.map((q) => ({ id: q.id, progress: 0, done: false })),
     achievements: [],
     stats: { matches: 0, wins: 0, top10: 0, kills: 0, deaths: 0, damage: 0, headshots: 0, chests: 0, playSeconds: 0, distance: 0, bestKills: 0, pois: 0, revives: 0, byMode: {} },
-    settings: { ...DEFAULT_SETTINGS },
+    settings: deviceDefaults(),
     shop: { key: '', items: [] },
     seenIntro: false,
   };

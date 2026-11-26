@@ -17,7 +17,7 @@ export class PlayerController {
   apply(a: Actor, s: Settings, emotes: EmoteAnim[], dt: number, blocked: boolean) {
     const i = this.input, inp = a.input;
     const ads = !blocked && i.isDown('Mouse2');
-    const sens = 0.0022 * s.sensitivity * (ads ? s.adsSensitivity : 1) * (this.rig.cam.fov / 78);
+    const sens = (i.touchMode ? 0.0042 : 0.0022) * s.sensitivity * (ads ? s.adsSensitivity : 1) * (this.rig.cam.fov / 78);
     if (!blocked) this.rig.look(i.mouseDX * sens, i.mouseDY * sens * (s.invertY ? -1 : 1));
     inp.yaw = this.rig.yaw;
     inp.pitch = this.rig.pitch;
@@ -29,9 +29,14 @@ export class PlayerController {
     inp.moveZ = (i.isDown(KEYS.forward) ? 1 : 0) - (i.isDown(KEYS.back) ? 1 : 0);
     inp.moveX = (i.isDown(KEYS.right) ? 1 : 0) - (i.isDown(KEYS.left) ? 1 : 0);
     inp.sprint = i.isDown(KEYS.sprint);
+    if (i.axis) {
+      // Joystick: voll nach vorne gedrückt = Sprinten
+      inp.moveX = i.axis.x; inp.moveZ = i.axis.z;
+      if (i.axis.z > 0.85) inp.sprint = true;
+    }
     inp.jump = i.wasPressed(KEYS.jump);
     inp.deployGlider = i.wasPressed(KEYS.jump);
-    inp.dive = i.isDown(KEYS.sprint);
+    inp.dive = i.isDown(KEYS.sprint) || (!!i.axis && i.axis.z > 0.85);
     inp.crouchPressed = i.wasPressed(KEYS.crouch) || i.wasPressed(KEYS.crouch2);
     inp.fire = i.isDown('Mouse0');
     inp.firePressed = i.wasPressed('Mouse0');

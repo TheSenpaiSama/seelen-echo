@@ -19,6 +19,22 @@ npm test           # Unit-Tests (Vitest)
 
 Voraussetzung: ein Browser mit WebGL2 und ein PC mit dedizierter oder moderner integrierter GPU.
 
+### Android (APK)
+
+```bash
+sudo apt-get install android-sdk-platform-23 aapt dalvik-exchange zipalign apksigner   # einmalig
+./android/build-apk.sh        # → android/build/echofall.apk
+```
+
+Die App ist eine schlanke native Hülle (ein WebView, ~10 KB Java) um genau dasselbe Spiel. Querformat, Vollbild, Android 7.0+,
+mit einem lokalen Debug-Schlüssel signiert (Installation über „Unbekannte Apps installieren“). Auf Touch-Geräten schaltet das Spiel
+automatisch auf Touch-Steuerung und sparsamere Grafik-Voreinstellungen um.
+
+**Touch-Steuerung:** linke Bildschirmhälfte = Joystick (ganz nach vorne = Sprinten), rechts wischen = Umsehen, Knöpfe für Feuer
+(beim Halten weiter ziehen zum Zielen), Zielen (Umschalter), Sprung/Absprung/Gleiter, Ducken/Rutschen, Nachladen, Aktion (erscheint
+kontextabhängig, halten für Truhen/Wiederbeleben); Hotbar-Slots antippen; links oben Pause, Inventar, Karte, Emote, Werkzeug.
+Android-Zurück öffnet im Spiel das Pausenmenü.
+
 ## Steuerung
 
 | Taste | Aktion |

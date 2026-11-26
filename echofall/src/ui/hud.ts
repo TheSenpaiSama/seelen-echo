@@ -49,6 +49,8 @@ export class Hud {
   base: HTMLCanvasElement | null = null;
   markers: MapMarker[] = [];
   onLeave: () => void = () => {};
+  /** Touch: Hotbar-Slot angetippt (0 = Werkzeug, 1–5 = Slots) */
+  onSlotTap: (i: number) => void = () => {};
 
   constructor(root: HTMLElement) {
     this.el = h('div', { class: 'hud' });
@@ -77,6 +79,12 @@ export class Hud {
     this.hpBar = h('div', { class: 'vbar hp' }, this.hpLag, this.hpFill, h('div', { class: 'icn' }, '✚'), this.hpNum);
     el.append(h('div', { class: 'vitals' }, h('div', { class: 'vbar sh' }, this.shLag, this.shFill, h('div', { class: 'icn' }, '◆'), this.shNum), this.hpBar));
     this.hotbar = h('div', { class: 'hotbar' });
+    this.hotbar.addEventListener('pointerdown', (e) => {
+      const slot = (e.target as HTMLElement).closest('.hslot');
+      if (!slot) return;
+      e.preventDefault();
+      this.onSlotTap([...this.hotbar.children].indexOf(slot));
+    });
     this.ammo = h('div', { class: 'ammo-big' });
     el.append(this.hotbar, this.ammo);
     // Minimap
