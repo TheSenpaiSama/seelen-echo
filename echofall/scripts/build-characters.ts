@@ -2,7 +2,7 @@
 //   Distanzfeld-Modell → Surface Nets (glatt) → meshoptimizer (LOD0 ≈ 12k, LOD1 ≈ 3k, LOD2 ≈ 0,8k Dreiecke)
 //   → xatlas-UVs für LOD0 → Texturbacken je Texel aus dem detaillierten Distanzfeld
 //     (Farbe + Umgebungsverdeckung + Glanz; Normal-Map + Leuchten + Haut) → Knochengewichte
-//   → public/chars/<id>.dat (gzip), <id>_c.webp, <id>_n.webp und src/render/charManifest.gen.ts.
+//   → public/chars/<id>.json (gzip, Base64), <id>_c.webp, <id>_n.webp und src/render/charManifest.gen.ts.
 // Aufruf: npx vite-node scripts/build-characters.ts [id ...]
 import { writeFileSync, mkdirSync, existsSync, readFileSync } from 'node:fs';
 import { gzipSync } from 'node:zlib';
@@ -289,9 +289,10 @@ async function buildOne(id: string, d: CharacterDesign) {
   mkdirSync(OUTDIR, { recursive: true });
   await sharp(cBytes, { raw: { width: TEX, height: TEX, channels: 4 } }).webp({ quality: 88, alphaQuality: 95, effort: 6 }).toFile(OUTDIR + `${id}_c.webp`);
   await sharp(nBytes, { raw: { width: NTEX, height: NTEX, channels: 4 } }).webp({ quality: 92, alphaQuality: 95, effort: 6 }).toFile(OUTDIR + `${id}_n.webp`);
-  writeFileSync(OUTDIR + `${id}.dat`, gzipSync(encode(lod), { level: 9 }));
+  // Als JSON (Base64 von gzip): wird von jedem Webserver und Artifact-Hosting ausgeliefert
+  writeFileSync(OUTDIR + `${id}.json`, JSON.stringify({ v: CHAR_FORMAT_VERSION, gz: gzipSync(encode(lod), { level: 9 }).toString('base64') }));
   const sz = (fn: string) => (readFileSync(OUTDIR + fn).length / 1024).toFixed(0);
-  console.log(`${id}: LOD0 ${L0.idx.length / 3} T / ${L0.pos.length / 3} V, LOD1 ${lod[1].idx.length / 3} T, LOD2 ${lod[2].idx.length / 3} T | dat ${sz(id + '.dat')} KB, Farbe ${sz(id + '_c.webp')} KB, Normal ${sz(id + '_n.webp')} KB | ${((Date.now() - t0) / 1000).toFixed(1)} s`);
+  console.log(`${id}: LOD0 ${L0.idx.length / 3} T / ${L0.pos.length / 3} V, LOD1 ${lod[1].idx.length / 3} T, LOD2 ${lod[2].idx.length / 3} T | dat ${sz(id + '.json')} KB, Farbe ${sz(id + '_c.webp')} KB, Normal ${sz(id + '_n.webp')} KB | ${((Date.now() - t0) / 1000).toFixed(1)} s`);
 }
 
 /** Leere Texel mit dem Mittel gefüllter Nachbarn auffüllen (gegen Nähte bei Mipmaps). */
@@ -376,8 +377,8 @@ async function main() {
   }
   // Manifest mit Inhalts-Prüfsumme (verhindert veraltete Daten im Browser-Cache)
   const hash = createHash('sha1');
-  const ids = all.map((c) => c.id).filter((id) => existsSync(OUTDIR + id + '.dat'));
-  for (const id of ids) for (const f of [`${id}.dat`, `${id}_c.webp`, `${id}_n.webp`]) hash.update(readFileSync(OUTDIR + f));
+  const ids = all.map((c) => c.id).filter((id) => existsSync(OUTDIR + id + '.json'));
+  for (const id of ids) for (const f of [`${id}.json`, `${id}_c.webp`, `${id}_n.webp`]) hash.update(readFileSync(OUTDIR + f));
   writeFileSync(ROOT + 'src/render/charManifest.gen.ts', `// Automatisch erzeugt von scripts/build-characters.ts – nicht von Hand bearbeiten.\nexport const CHAR_IDS: readonly string[] = ${JSON.stringify(ids)};\nexport const CHAR_HASH = '${hash.digest('hex').slice(0, 10)}';\n`);
 }
 main();

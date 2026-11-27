@@ -1,5 +1,5 @@
 // Gebackene Spielfiguren (siehe scripts/build-characters.ts): Binärformat, Laden und Dekodieren zur Laufzeit.
-// Je Figur: <id>.dat (gzip; drei Detailstufen), <id>_c.webp (Farbe + Glanz), <id>_n.webp (Normale xy, Leuchten, Haut).
+// Je Figur: <id>.json (gzip als Base64; drei Detailstufen), <id>_c.webp (Farbe + Glanz), <id>_n.webp (Normale xy, Leuchten, Haut).
 import * as THREE from 'three';
 
 export const CHAR_FORMAT_VERSION = 2;
@@ -96,9 +96,10 @@ export async function loadCharacterData(): Promise<void> {
   await Promise.all(CHAR_IDS.map(async (id) => {
     if (assets.has(id)) return;
     try {
-      const res = await fetch(`${base}${id}.dat?v=${CHAR_HASH}`);
+      const res = await fetch(`${base}${id}.json?v=${CHAR_HASH}`);
       if (!res.ok) return;
-      const lods = decode(await gunzip(await res.arrayBuffer()));
+      const { gz } = (await res.json()) as { gz: string };
+      const lods = decode(await gunzip(Uint8Array.from(atob(gz), (c) => c.charCodeAt(0)).buffer));
       const [color, normal] = await Promise.all([loadTexture(`${base}${id}_c.webp?v=${CHAR_HASH}`, true), loadTexture(`${base}${id}_n.webp?v=${CHAR_HASH}`, false)]);
       assets.set(id, { lods, color, normal });
     } catch (e) { console.warn('Figur nicht geladen:', id, e); }
