@@ -109,6 +109,7 @@ public class MainActivity extends Activity {
             MIME.put("css", "text/css");
             MIME.put("json", "application/json");
             MIME.put("png", "image/png");
+            MIME.put("webp", "image/webp");
             MIME.put("svg", "image/svg+xml");
             MIME.put("woff", "font/woff");
             MIME.put("woff2", "font/woff2");
