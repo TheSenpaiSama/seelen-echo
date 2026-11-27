@@ -680,7 +680,7 @@ export class BotBrain {
       // Nahkampf mit dem Werkzeug
       if (a.inv.selected !== -1) inp.slot = -1;
       this.steerTo(m.x, m.y, m.z, dt);
-      this.lookAt(tgt.pos.x, tgt.pos.y + 1.1, tgt.pos.z, dt, 8);
+      this.lookAt(tgt.pos.x, tgt.pos.y + 0.75, tgt.pos.z, dt, 8);
       inp.fire = dist < 2.3 && m.seen;
       return;
     }

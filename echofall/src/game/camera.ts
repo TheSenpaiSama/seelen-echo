@@ -11,7 +11,7 @@ export class CameraRig {
   pitch = -0.1;
   private dist = 3.4;
   private shoulder = 0.55;
-  private pivotY = 1.55;
+  private pivotY = 1.3;
   private fov = 78;
   private shakeT = 0;
   private shakeAmp = 0;
@@ -56,10 +56,10 @@ export class CameraRig {
     }
 
     const mode = a.mode;
-    let tDist = 3.3, tShoulder = 0.62 * this.side, tPivot = a.crouch || a.slideT > 0 ? 1.15 : 1.55, tFov = this.baseFov;
+    let tDist = 3.0, tShoulder = 0.55 * this.side, tPivot = a.crouch || a.slideT > 0 ? 1.0 : 1.3, tFov = this.baseFov;
     if (opts.ads) { tDist = opts.scope ? 0.3 : 1.75; tShoulder = (opts.scope ? 0.0 : 0.78) * this.side; tFov = opts.adsFov * (this.baseFov / 78); tPivot += opts.scope ? 0.1 : 0.12; }
     if (opts.sprint) { tDist = 3.8; tFov = this.baseFov + 6; }
-    if (mode === 'freefall') { tDist = 7; tShoulder = 0; tPivot = 1.5; tFov = this.baseFov + 10; }
+    if (mode === 'freefall') { tDist = 6; tShoulder = 0; tPivot = 1.1; tFov = this.baseFov + 10; }
     if (mode === 'glide') { tDist = 6.5; tShoulder = 0; tPivot = 2.0; tFov = this.baseFov + 4; }
     if (mode === 'downed') { tDist = 3.4; tPivot = 0.9; }
     if (mode === 'swim') { tPivot = 0.6; }

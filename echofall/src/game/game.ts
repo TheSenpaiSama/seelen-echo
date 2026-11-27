@@ -436,8 +436,8 @@ export class Game {
 
   // =========================================================== Einstellungen
   applySettings(s: Settings) {
-    const scale = Math.min(devicePixelRatio, 2) * s.renderScale;
-    this.renderer.setPixelRatio(scale);
+    this.baseScale = Math.min(devicePixelRatio, 2) * s.renderScale;
+    this.renderer.setPixelRatio(this.baseScale * this.dynScale);
     this.renderer.shadowMap.enabled = s.shadows && s.quality !== 'low';
     this.rig.baseFov = s.fov;
     this.rig.shakeScale = s.cameraShake;
@@ -457,12 +457,31 @@ export class Game {
     this.fx?.setViewportHeight(hgt * this.renderer.getPixelRatio(), this.rig.cam.fov);
   }
 
+  // =========================================================== Dynamische Auflösung
+  private baseScale = 1;
+  private dynScale = 1;
+  private dynCooldown = 0;
+  /** Hält die Bildrate: bei Ruckeln wird die Renderauflösung stufenweise gesenkt, bei Reserven wieder angehoben. */
+  private adaptResolution() {
+    if (this.state !== 'match' || document.hidden) return;
+    if (--this.dynCooldown > 0) return;
+    let next = this.dynScale;
+    if (this.fps < 40) next = Math.max(0.6, this.dynScale - 0.1);
+    else if (this.fps > 57) next = Math.min(1, this.dynScale + 0.05);
+    if (Math.abs(next - this.dynScale) > 1e-3) {
+      this.dynScale = next;
+      this.renderer.setPixelRatio(this.baseScale * this.dynScale);
+      this.resize();
+      this.dynCooldown = 3; // 1,5 s warten, bis die Wirkung messbar ist
+    }
+  }
+
   // =========================================================== Schleife
   private loop = () => {
     requestAnimationFrame(this.loop);
     this.clock.update(); const raw = Math.min(this.clock.getDelta(), 0.1);
     this.fpsAcc += raw; this.fpsFrames++;
-    if (this.fpsAcc > 0.5) { this.fps = this.fpsFrames / this.fpsAcc; this.fpsAcc = 0; this.fpsFrames = 0; }
+    if (this.fpsAcc > 0.5) { this.fps = this.fpsFrames / this.fpsAcc; this.fpsAcc = 0; this.fpsFrames = 0; this.adaptResolution(); }
     const dt = raw * this.debug.timeScale;
     this.time += dt;
     if (this.state === 'menu' || this.state === 'title' || (this.state === 'loading' && !this.world)) {
@@ -511,7 +530,7 @@ export class Game {
       this.victoryT += dt;
       // Jubeln, sobald der Spieler sicher am Boden steht
       if (p.alive && p.grounded && (p.mode === 'ground' || (p.mode === 'emote' && p.emote?.anim !== 'cheer'))) { p.mode = 'emote'; p.emote = { anim: 'cheer', t: 0 }; }
-      this.rig.orbitAround(p.pos.clone().setY(p.pos.y + 1.0), 4.5, 1.2, dt, 0.35);
+      this.rig.orbitAround(p.pos.clone().setY(p.pos.y + 0.7), 3.6, 0.8, dt, 0.35);
       if (this.victoryT > 6.5) { this.victoryT = -1; this.showResultsScreen(); }
     } else if (p.mode === 'bus') {
       this.rig.yaw += 0;
@@ -668,6 +687,8 @@ export class Game {
       const dist = cam.distanceTo(a.pos);
       const far = dist > 140;
       a.model.setLod(far);
+      a.model.setDetail(a.isPlayer || dist < 22 ? 0 : 1);
+      if (!far) a.model.jelly.update(dt, a.vel, a.yaw, a.grounded, Math.hypot(a.vel.x, a.vel.z));
       if (far) { root.rotation.y = a.yaw; continue; }
       // Körperausrichtung: zur Kamera beim Zielen/Schießen, sonst in Laufrichtung
       const cur = a.inv.current;

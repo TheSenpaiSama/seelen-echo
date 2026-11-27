@@ -18,8 +18,11 @@
   },
   "devDependencies": {
     "@types/three": "0.187.0",
+    "meshoptimizer": "^1.1.1",
+    "sharp": "^0.34.5",
     "typescript": "5.9.3",
     "vite": "7.3.8",
-    "vitest": "3.2.7"
+    "vitest": "3.2.7",
+    "xatlasjs": "^0.2.0"
   }
 }

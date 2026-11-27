@@ -113,7 +113,7 @@ export class Actor {
     this.model.handItemR.add(this.toolModel);
   }
 
-  get eyeHeight() { return this.downed ? 0.6 : this.crouch ? 1.15 : 1.62; }
+  get eyeHeight() { return this.downed ? 0.45 : this.crouch ? 0.8 : 1.05; } // Jelly-Blobs sind ca. 1,2 m groß
   get height() { return this.downed ? 0.8 : this.crouch || this.slideT > 0 ? 1.25 : 1.8; }
   eye(out: THREE.Vector3) { return out.set(this.pos.x, this.pos.y + this.eyeHeight, this.pos.z); }
   get onFoot() { return this.mode === 'ground' || this.mode === 'slide' || this.mode === 'emote' || this.mode === 'swim' || this.mode === 'climb' || this.mode === 'mantle' || this.mode === 'downed'; }

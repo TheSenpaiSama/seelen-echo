@@ -107,7 +107,8 @@ export class Animator {
     this.weapon = w;
     if (w) {
       sock.add(w.root);
-      w.root.scale.setScalar(1 / this.model.design.height);
+      // Blobs tragen ihre Waffen etwas größer (bezogen auf das verkleinerte Skelett)
+      w.root.scale.setScalar(this.model.blob ? 0.8 / (0.62 * this.model.dims.headY) : 1 / this.model.design.height);
       if (w.mag) this.magHome.copy(w.mag.position);
       if (w.pump) this.pumpHome.copy(w.pump.position);
       if (w.bolt) this.boltHome.copy(w.bolt.position);
@@ -379,6 +380,7 @@ export class Animator {
       rz += rl * 0.5; rx += rl * 0.15; sy -= rl * 0.05;
       // Aufladen (Echo-Lanze): Zittern
       if (a.chargeT > 0) { sx += (Math.random() - 0.5) * 0.004 * a.chargeT; sy += (Math.random() - 0.5) * 0.004 * a.chargeT; }
+      if (this.model.blob) { sx = sx * 0.5 - 0.5; sy = sy * 0.6 - 0.08; sz += 0.24; }
       sock.position.set(sx, sy, sz);
       sock.rotation.set(rx, ry, rz);
       sock.updateMatrix();

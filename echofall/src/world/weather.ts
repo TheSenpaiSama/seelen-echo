@@ -19,7 +19,7 @@ interface WeatherParams {
 }
 
 const P: Record<WeatherKind, WeatherParams> = {
-  clear:     { top: '#3a8ae0', horizon: '#c4e6ff', fogColor: '#cfe6f7', fogNear: 250, fogFar: 1500, sun: 2.7, hemi: 1.1, cloud: 0.3, dark: 0, rain: 0, wind: 0.7, lightning: 0, sight: 1, hearing: 1 },
+  clear:     { top: '#3a8ae0', horizon: '#c4e6ff', fogColor: '#cfe6f7', fogNear: 260, fogFar: 1500, sun: 3.0, hemi: 0.85, cloud: 0.3, dark: 0, rain: 0, wind: 0.7, lightning: 0, sight: 1, hearing: 1 },
   cloudy:    { top: '#6c8fb3', horizon: '#c9d6e2', fogColor: '#c3cfd9', fogNear: 220, fogFar: 1200, sun: 1.4, hemi: 1.2, cloud: 0.8, dark: 0.15, rain: 0, wind: 1.0, lightning: 0, sight: 0.95, hearing: 1 },
   rain:      { top: '#56677a', horizon: '#9aa8b5', fogColor: '#8f9aa5', fogNear: 120, fogFar: 700, sun: 0.7, hemi: 1.0, cloud: 1, dark: 0.45, rain: 0.55, wind: 1.4, lightning: 0, sight: 0.8, hearing: 0.8 },
   heavyRain: { top: '#3f4b58', horizon: '#7b8794', fogColor: '#727d88', fogNear: 60, fogFar: 420, sun: 0.4, hemi: 0.85, cloud: 1, dark: 0.65, rain: 1, wind: 2.0, lightning: 0.05, sight: 0.6, hearing: 0.6 },
@@ -147,7 +147,7 @@ export class Weather {
         bus.emit('thunder', { delay: this.rng.range(0.4, 2.5), intensity: this.rng.range(0.5, 1) });
       }
     }
-    this.sky.ambient.intensity = 0.18 + this.flash * 3.5;
+    this.sky.ambient.intensity = 0.08 + this.flash * 3.5;
   }
 
   /** Aktuelle Parameter (für Audio) */

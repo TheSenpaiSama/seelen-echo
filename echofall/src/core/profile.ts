@@ -64,12 +64,12 @@ function pickQuests(pool: readonly QuestDef[], n: number, key: string): QuestPro
 function deviceDefaults(): Settings {
   let touch = false;
   try { touch = matchMedia('(pointer: coarse)').matches; } catch { /* kein DOM */ }
-  return touch ? { ...DEFAULT_SETTINGS, quality: 'medium', shadows: false, renderScale: 0.7, viewDistance: 650, botCount: 19, fov: 74, cameraShake: 0.6 } : { ...DEFAULT_SETTINGS };
+  return touch ? { ...DEFAULT_SETTINGS, quality: 'medium', shadows: true, renderScale: 0.75, viewDistance: 650, botCount: 19, fov: 74, cameraShake: 0.6 } : { ...DEFAULT_SETTINGS };
 }
 
 export function freshProfile(): Profile {
   return {
-    version: 1, name: 'Spieler', level: 1, xp: 0, totalXp: 0, shards: 500,
+    version: 2, name: 'Spieler', level: 1, xp: 0, totalXp: 0, shards: 500,
     owned: [...DEFAULT_OWNED], loadout: { ...DEFAULT_LOADOUT, emotes: [...DEFAULT_LOADOUT.emotes] }, favoriteMode: 'solo',
     pass: { season: SEASON.id, tier: 0, xp: 0, claimed: [] },
     daily: { key: todayKey(), quests: pickQuests(DAILY_POOL, 3, 'd' + todayKey()) },
@@ -108,6 +108,12 @@ export class ProfileStore {
         }
         if (!Array.isArray(merged.loadout.emotes)) merged.loadout.emotes = [...DEFAULT_LOADOUT.emotes];
         merged.loadout.emotes = merged.loadout.emotes.filter((e) => COSMETIC_BY_ID.has(e));
+        // Version 2 (Grafik-Überarbeitung): Grafikeinstellungen auf die neuen Gerätestandards setzen
+        if ((p.version ?? 1) < 2) {
+          const d = deviceDefaults();
+          merged.settings = { ...merged.settings, quality: d.quality, shadows: d.shadows, renderScale: d.renderScale, viewDistance: d.viewDistance };
+          merged.version = 2;
+        }
         return merged;
       }
     } catch { /* Speicher nicht verfügbar oder beschädigt – frisches Profil */ }

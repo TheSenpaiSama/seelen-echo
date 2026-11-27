@@ -7,6 +7,7 @@ import { getWeapon, AMMO_COLORS } from '../data/weapons';
 import { CONSUMABLE_BY_ID, THROWABLE_BY_ID } from '../data/items';
 import { buildWeaponModel, buildItemModel, buildAmmoModel } from '../render/weaponModels';
 import { GeoBuilder } from '../render/builder';
+import { objectMaterial } from '../render/materials';
 import { Tex } from '../render/textures';
 import { Rng } from '../core/math';
 import { bus } from '../core/events';
@@ -18,7 +19,7 @@ import type { Effects } from '../render/effects';
 
 export interface Pickup {
   id: number; item: LootItem; pos: THREE.Vector3; vel: THREE.Vector3; settled: boolean; alive: boolean;
-  model: THREE.Object3D | null; spawnT: number; poi: string | null;
+  model: THREE.Object3D | null; spawnT: number; poi: string | null; rar?: number;
 }
 export interface Chest {
   id: number; spawn: ChestSpawn; kind: ChestSpawn['kind'] | 'supply'; opened: boolean; openT: number;
@@ -61,21 +62,25 @@ export class LootManager {
   chests: Chest[] = [];
   private rng: Rng;
   private modelCache = new Map<string, THREE.Object3D>();
-  private chestProto: Record<string, { body: THREE.Group; lid: THREE.Group }> = {};
-  private beamGeo = new THREE.CylinderGeometry(0.035, 0.09, 1, 8, 1, true);
-  private ringGeo = new THREE.PlaneGeometry(1.4, 1.4);
-  private beamMats: THREE.MeshBasicMaterial[] = [];
-  private ringMats: THREE.MeshBasicMaterial[] = [];
+  /** Truhen: je Art ein InstancedMesh für Körper und Deckel (Matrizen aus unsichtbaren Platzhaltern) */
+  private chestInst: Record<string, { body: THREE.InstancedMesh; lid: THREE.InstancedMesh }> = {};
+  private rings!: THREE.InstancedMesh;
+  private beams!: THREE.InstancedMesh;
+  private rarColors = RARITIES.map((r) => new THREE.Color(r.color));
   private visTimer = 0;
   private sparkleT = 0;
   infiniteAmmo = false;
 
   constructor(private world: World, private fx: Effects, seed: number) {
     this.rng = new Rng(seed);
-    for (const r of RARITIES) {
-      this.beamMats.push(new THREE.MeshBasicMaterial({ color: r.color, alphaMap: beamAlpha(), transparent: true, opacity: 0.55, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }));
-      this.ringMats.push(new THREE.MeshBasicMaterial({ color: r.color, map: Tex.softDot(), transparent: true, opacity: 0.7, blending: THREE.AdditiveBlending, depthWrite: false }));
-    }
+    const beamGeo = new THREE.CylinderGeometry(0.035, 0.09, 1, 8, 1, true);
+    beamGeo.translate(0, 0.5, 0);
+    const ringGeo = new THREE.PlaneGeometry(1.4, 1.4);
+    ringGeo.rotateX(-Math.PI / 2);
+    this.beams = new THREE.InstancedMesh(beamGeo, new THREE.MeshBasicMaterial({ color: 0xffffff, alphaMap: beamAlpha(), transparent: true, opacity: 0.55, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }), 400);
+    this.rings = new THREE.InstancedMesh(ringGeo, new THREE.MeshBasicMaterial({ color: 0xffffff, map: Tex.softDot(), transparent: true, opacity: 0.7, blending: THREE.AdditiveBlending, depthWrite: false }), 600);
+    for (const im of [this.beams, this.rings]) { im.count = 0; im.frustumCulled = false; im.setColorAt(0, new THREE.Color()); this.group.add(im); }
+    this.rings.renderOrder = 2; this.beams.renderOrder = 3;
     this.buildChestProtos();
     this.group.name = 'loot';
   }
@@ -101,7 +106,11 @@ export class LootManager {
         if (rare) lid.add(new THREE.OctahedronGeometry(0.08, 0), '#b37bff', { pos: [0, 0.27, 0.32], mat: 'glow' });
         if (supply) lid.box(0.5, 0.02, 0.3, '#ffe14d', { pos: [0, 0.245, 0.32], mat: 'glow' });
       }
-      this.chestProto[kind] = { body: body.build(), lid: lid.build() };
+      const mat = objectMaterial();
+      const cap = kind === 'supply' ? 16 : 220;
+      const bi = new THREE.InstancedMesh(body.buildGeometry()!, mat, cap), li = new THREE.InstancedMesh(lid.buildGeometry()!, mat, cap);
+      for (const im of [bi, li]) { im.count = 0; im.frustumCulled = false; im.receiveShadow = true; this.group.add(im); }
+      this.chestInst[kind] = { body: bi, lid: li };
     };
     for (const k of ['chest', 'rareChest', 'ammoBox', 'supply']) mk(k);
   }
@@ -200,36 +209,20 @@ export class LootManager {
     const holder = new THREE.Group();
     const inst = proto.clone();
     holder.add(inst);
-    const r = lootRarity(item);
-    const rd = RARITIES[r];
-    if (item.type !== 'ammo') {
-      const ring = new THREE.Mesh(this.ringGeo, this.ringMats[r]);
-      ring.rotation.x = -Math.PI / 2;
-      ring.position.y = 0.03;
-      ring.scale.setScalar(0.8 + rd.glow * 0.6);
-      holder.add(ring);
-      if (rd.beam > 0) {
-        const beam = new THREE.Mesh(this.beamGeo, this.beamMats[r]);
-        beam.scale.set(1 + r * 0.15, rd.beam, 1 + r * 0.15);
-        beam.position.y = rd.beam / 2;
-        beam.name = 'beam';
-        holder.add(beam);
-      }
-    }
     holder.userData.inst = inst;
     return holder;
   }
 
   private chestModel(c: Chest): THREE.Group {
-    const proto = this.chestProto[c.kind === 'supply' ? 'supply' : c.kind];
+    // Unsichtbare Platzhalter: gezeichnet wird über die InstancedMeshes
     const g = new THREE.Group();
-    g.add(proto.body.clone());
     const lidPivot = new THREE.Group();
     lidPivot.position.set(0, c.kind === 'ammoBox' ? 0.45 : 0.5, -0.32 + (c.kind === 'ammoBox' ? 0.07 : 0));
-    const lid = proto.lid.clone();
-    lid.position.z = c.kind === 'ammoBox' ? -0.25 : -0.32 + 0.0;
+    const lid = new THREE.Object3D();
+    lid.position.z = c.kind === 'ammoBox' ? -0.25 : -0.32;
     lidPivot.add(lid);
     g.add(lidPivot);
+    g.userData.lidObj = lid;
     c.lid = lidPivot;
     if (c.kind === 'supply') {
       const b = new GeoBuilder();
@@ -276,11 +269,13 @@ export class LootManager {
     this.visTimer -= dt;
     if (this.visTimer <= 0) {
       this.visTimer = 0.25;
-      const R2 = 130 * 130, CR2 = 220 * 220;
+      const R2 = 130 * 130, CR2 = 150 * 150;
       for (const p of this.pickups) {
         const near = p.alive && (p.pos.x - cam.x) ** 2 + (p.pos.z - cam.z) ** 2 < R2;
         if (near && !p.model) { p.model = this.modelFor(p.item); this.group.add(p.model); }
         else if (!near && p.model) { this.group.remove(p.model); p.model = null; }
+        // Modelle nur aus der Nähe; aus der Ferne reichen Ring und Lichtstrahl
+        if (p.model) (p.model.userData.inst as THREE.Object3D).visible = (p.pos.x - cam.x) ** 2 + (p.pos.z - cam.z) ** 2 < 55 * 55;
       }
       for (const c of this.chests) {
         const near = (c.pos.x - cam.x) ** 2 + (c.pos.z - cam.z) ** 2 < (c.kind === 'supply' ? 1e9 : CR2);
@@ -311,6 +306,46 @@ export class LootManager {
         this.fx.spark(c.pos.x + this.rng.range(-0.5, 0.5), c.pos.y + this.rng.range(0.3, 0.9), c.pos.z + this.rng.range(-0.4, 0.4), 0, 0.6, 0, c.kind === 'rareChest' || c.kind === 'supply' ? '#d59bff' : '#ffe14d', 0.09, 0.6, -0.5, 0);
       }
     }
+    this.writeInstances(t);
+  }
+
+  private _m = new THREE.Matrix4();
+  private _q = new THREE.Quaternion();
+  private _p = new THREE.Vector3();
+  private _s = new THREE.Vector3();
+  private writeInstances(t: number) {
+    // Truhen
+    for (const k in this.chestInst) { this.chestInst[k].body.count = 0; this.chestInst[k].lid.count = 0; }
+    for (const c of this.chests) {
+      if (!c.model) continue;
+      const ci = this.chestInst[c.kind === 'supply' ? 'supply' : c.kind];
+      const n = ci.body.count;
+      if (n >= ci.body.instanceMatrix.count) continue;
+      c.model.updateMatrixWorld(true);
+      ci.body.setMatrixAt(n, c.model.matrixWorld);
+      ci.lid.setMatrixAt(n, (c.model.userData.lidObj as THREE.Object3D).matrixWorld);
+      ci.body.count = ci.lid.count = n + 1;
+    }
+    for (const k in this.chestInst) { this.chestInst[k].body.instanceMatrix.needsUpdate = true; this.chestInst[k].lid.instanceMatrix.needsUpdate = true; }
+    // Seltenheitsringe & Lichtstrahlen
+    let ri = 0, bi = 0;
+    const m = this._m, q = this._q.identity(), p = this._p, s = this._s;
+    for (const pk of this.pickups) {
+      if (!pk.model || pk.item.type === 'ammo') continue;
+      const r = pk.rar ?? (pk.rar = lootRarity(pk.item));
+      const rd = RARITIES[r];
+      if (ri < this.rings.instanceMatrix.count) {
+        const sc = (0.8 + rd.glow * 0.6) * (1 + Math.sin(t * 3 + pk.id) * 0.05);
+        m.compose(p.set(pk.pos.x, pk.pos.y + 0.03, pk.pos.z), q, s.set(sc, 1, sc));
+        this.rings.setMatrixAt(ri, m); this.rings.setColorAt(ri, this.rarColors[r]); ri++;
+      }
+      if (rd.beam > 0 && bi < this.beams.instanceMatrix.count) {
+        m.compose(p.set(pk.pos.x, pk.pos.y, pk.pos.z), q, s.set(1 + r * 0.15, rd.beam, 1 + r * 0.15));
+        this.beams.setMatrixAt(bi, m); this.beams.setColorAt(bi, this.rarColors[r]); bi++;
+      }
+    }
+    this.rings.count = ri; this.beams.count = bi;
+    for (const im of [this.rings, this.beams]) { im.instanceMatrix.needsUpdate = true; if (im.instanceColor) im.instanceColor.needsUpdate = true; }
   }
 
   // ---------------- Abfragen für Spieler & KI

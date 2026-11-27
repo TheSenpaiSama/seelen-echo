@@ -13,6 +13,8 @@ import { Rarity } from '../data/rarity';
 
 interface LobbyChar { model: CharacterModel; anim: Animator; input: AnimInput; slot: number; emoteT: number; tool: THREE.Object3D | null }
 
+const _jv = new THREE.Vector3();
+
 export class LobbyScene {
   readonly scene = new THREE.Scene();
   readonly camera: THREE.PerspectiveCamera;
@@ -174,6 +176,12 @@ export class LobbyScene {
       if (i === 0 && c.input.mode === 'glide') c.model.root.position.y = 0.39 + 0.6 + Math.sin(t * 1.5) * 0.15;
       else c.model.root.position.y = 0.39;
       if (i > 0) c.model.root.rotation.y = c.input.aimYaw;
+      // Gelee wabbelt: Drehen am Spieler und Emote-Hüpfer geben Schwung
+      const prevY = (c.model.root.userData.prevY as number | undefined) ?? c.model.root.position.y;
+      const spin = i === 0 ? (this.targetRot - this.rotY) * 6 : 0;
+      _jv.set(spin, (c.model.root.position.y - prevY) / Math.max(dt, 1e-3) + (c.input.mode === 'emote' ? Math.sin(c.emoteT * 9) * 2.5 : 0), 0);
+      c.model.root.userData.prevY = c.model.root.position.y;
+      c.model.jelly.update(dt, _jv, c.model.root.rotation.y, c.input.mode !== 'glide', 0);
     });
     if (this.previewWeapon) this.previewWeapon.rotation.y = -Math.PI / 2 + t * 0.6;
     this.crystal.rotation.y = t * 0.5;
@@ -190,8 +198,8 @@ export class LobbyScene {
     const locker = this.focus === 'locker';
     const sq = this.chars.length > 1;
     // Im Spind steht die Figur rechts im Bild (links liegt das Raster)
-    const target = new THREE.Vector3(locker ? -1.55 : sq ? 0 : 0.6, locker ? 1.15 : 1.35, 0);
-    const camPos = new THREE.Vector3(target.x + Math.sin(t * 0.12) * (locker ? 0.15 : 0.4), target.y + 0.3 + Math.sin(t * 0.17) * 0.1, (locker ? 5.6 : sq ? 9.5 : 7.2) + Math.cos(t * 0.1) * 0.2);
+    const target = new THREE.Vector3(locker ? -1.55 : sq ? 0 : 0.6, locker ? 0.85 : 1.0, 0);
+    const camPos = new THREE.Vector3(target.x + Math.sin(t * 0.12) * (locker ? 0.15 : 0.4), target.y + 0.3 + Math.sin(t * 0.17) * 0.1, (locker ? 4.4 : sq ? 8.0 : 5.6) + Math.cos(t * 0.1) * 0.2);
     this.camera.position.lerp(camPos, 1 - Math.exp(-dt * 2.5));
     this.camera.lookAt(target);
   }

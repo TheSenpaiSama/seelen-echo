@@ -297,12 +297,12 @@ export class CombatSystem {
       for (const o of this.hooks.actors()) {
         if (!o.alive || hit.has(o) || o === owner || !this.hooks.isEnemy(owner, o)) continue;
         const d = o.pos.distanceTo(from.pos);
-        if (d < bd && this.world.col.lineOfSight(from.pos.x, from.pos.y + 1.2, from.pos.z, o.pos.x, o.pos.y + 1.2, o.pos.z)) { bd = d; best = o; }
+        if (d < bd && this.world.col.lineOfSight(from.pos.x, from.pos.y + 0.7, from.pos.z, o.pos.x, o.pos.y + 0.7, o.pos.z)) { bd = d; best = o; }
       }
       if (!best) break;
       hit.add(best);
-      this.fx.bolt(_a.set(from.pos.x, from.pos.y + 1.2, from.pos.z).clone(), _b.set(best.pos.x, best.pos.y + 1.2, best.pos.z).clone(), '#9ff0ff', 7, 0.5, 0.2);
-      this.damage(best, def.chain.damage, owner, false, def.id, best.pos.clone().setY(best.pos.y + 1.2));
+      this.fx.bolt(_a.set(from.pos.x, from.pos.y + 0.7, from.pos.z).clone(), _b.set(best.pos.x, best.pos.y + 0.7, best.pos.z).clone(), '#9ff0ff', 7, 0.5, 0.2);
+      this.damage(best, def.chain.damage, owner, false, def.id, best.pos.clone().setY(best.pos.y + 0.7));
       from = best;
     }
   }
@@ -313,23 +313,24 @@ export class CombatSystem {
     for (const v of this.hooks.actors()) {
       if (!v.alive || v === shooter || v.mode === 'bus' || exclude?.has(v)) continue;
       // Grober Vorab-Test
-      const cx = v.pos.x - o.x, cy = v.pos.y + 0.9 - o.y, cz = v.pos.z - o.z;
+      const cx = v.pos.x - o.x, cy = v.pos.y + 0.6 - o.y, cz = v.pos.z - o.z;
       const along = cx * d.x + cy * d.y + cz * d.z;
       if (along < -1 || along > maxT + 1) continue;
       const perp2 = cx * cx + cy * cy + cz * cz - along * along;
       if (perp2 > 4) continue;
       const lying = v.downed || v.mode === 'swim' || v.mode === 'freefall';
       const crouch = v.crouch || v.slideT > 0;
-      const headY = lying ? 0.45 : crouch ? 1.25 : 1.68;
+      // Blob-Trefferzonen: oberes Drittel = Kopftreffer
+      const headY = lying ? 0.35 : crouch ? 0.72 : 0.98;
       const head = _a.set(v.pos.x, v.pos.y + headY, v.pos.z);
       if (lying) { head.x += Math.sin(v.yaw) * 0.7; head.z += Math.cos(v.yaw) * 0.7; }
       const hs = raySegment(o, d, head, head);
-      if (hs.dist < 0.25 && hs.t < maxT && (!best || hs.t < best.t)) { best = { actor: v, t: hs.t - Math.sqrt(Math.max(0, 0.0625 - hs.dist * hs.dist)), head: true, point: o.clone().addScaledVector(d, hs.t) }; }
-      const a0 = _o.set(v.pos.x, v.pos.y + (lying ? 0.25 : 0.3), v.pos.z);
-      const a1 = _b.set(v.pos.x, v.pos.y + (lying ? 0.35 : crouch ? 1.0 : 1.38), v.pos.z);
+      if (hs.dist < 0.3 && hs.t < maxT && (!best || hs.t < best.t)) { best = { actor: v, t: hs.t - Math.sqrt(Math.max(0, 0.09 - hs.dist * hs.dist)), head: true, point: o.clone().addScaledVector(d, hs.t) }; }
+      const a0 = _o.set(v.pos.x, v.pos.y + (lying ? 0.2 : 0.3), v.pos.z);
+      const a1 = _b.set(v.pos.x, v.pos.y + (lying ? 0.3 : crouch ? 0.5 : 0.72), v.pos.z);
       if (lying) { a1.x -= Math.sin(v.yaw) * 0.7; a1.z -= Math.cos(v.yaw) * 0.7; }
       const bs = raySegment(o, d, a0, a1);
-      const rr = 0.4;
+      const rr = 0.42;
       if (bs.dist < rr && bs.t < maxT) {
         const t = bs.t - Math.sqrt(Math.max(0, rr * rr - bs.dist * bs.dist));
         if (!best || t < best.t - 0.01) best = { actor: v, t, head: false, point: o.clone().addScaledVector(d, t) };
@@ -392,7 +393,7 @@ export class CombatSystem {
       if (!v.alive || v.mode === 'bus') continue;
       const d = Math.hypot(v.pos.x - x, v.pos.y + 0.9 - y, v.pos.z - z);
       if (d > radius) continue;
-      if (!this.world.col.lineOfSight(x, y + 0.3, z, v.pos.x, v.pos.y + 1.0, v.pos.z)) continue;
+      if (!this.world.col.lineOfSight(x, y + 0.3, z, v.pos.x, v.pos.y + 0.6, v.pos.z)) continue;
       const f = 1 - (d / radius) * 0.6;
       const mul = v === owner ? selfMul : 1;
       if (v !== owner && owner && !this.hooks.isEnemy(owner, v)) continue;

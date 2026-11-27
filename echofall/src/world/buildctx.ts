@@ -46,7 +46,9 @@ export class BuildCtx {
   /** Sichtbare Box (Weltkoordinaten), optional mit Kollision. */
   solid(minX: number, minY: number, minZ: number, maxX: number, maxY: number, maxZ: number, mat: MatKey, color: THREE.ColorRepresentation, surface: SurfaceMat | null = 'concrete', faces = 0b111111): Box | null {
     if (maxX - minX < 1e-3 || maxY - minY < 1e-3 || maxZ - minZ < 1e-3) return null;
-    this.batch.add(worldBox(minX, minY, minZ, maxX, maxY, maxZ, mat, faces), color, mat, (minX + maxX) / 2, (minZ + maxZ) / 2);
+    // Kollidierende Teile bleiben immer sichtbar; reine Zierteile (Rahmen, Leisten) sind Details
+    const detail = !surface && Math.max(maxX - minX, maxY - minY, maxZ - minZ) < 5;
+    this.batch.add(worldBox(minX, minY, minZ, maxX, maxY, maxZ, mat, faces), color, mat, (minX + maxX) / 2, (minZ + maxZ) / 2, undefined, detail);
     return surface ? this.col.addBox(minX, minY, minZ, maxX, maxY, maxZ, surface) : null;
   }
   /** Nur Kollision (unsichtbar). */
