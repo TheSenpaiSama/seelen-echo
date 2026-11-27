@@ -76,7 +76,7 @@ export function modelBlob(b: BlobDesign): BlobParts {
   if (b.shape === 'bean') { round = 0.3 * S; taper = -0.08; }
   if (b.shape === 'tub') { taper = 0.16; round = 0.17 * S; }
   if (b.shape === 'crystal') round = 0.09 * S;
-  const cyy = 0.04 * S + hy;
+  const cyy = 0.1 * S + hy;
   const box = sd.box(hx, hy, hz, round);
   let core: SdfFn = (x, y, z) => {
     const k = 1 + taper * ((y - cyy) / hy);
@@ -112,14 +112,14 @@ export function modelBlob(b: BlobDesign): BlobParts {
       return Math.max(base(x / flare, y, z / flare) * flare, hem - y);
     };
   }
-  const yTop = cyy + hy, yBot = 0.04 * S;
-  const faceY = cyy + hy * 0.38, bellyY = cyy - hy * 0.32;
+  const yTop = cyy + hy, yBot = 0.1 * S;
+  const faceY = cyy + hy * 0.42, bellyY = cyy - hy * 0.3;
   // Vorderseite finden (für Gesicht und Emblem)
   const frontZ = (x: number, y: number) => { let z = 0.6; for (let i = 0; i < 90; i++) { const d = core(x, y, z); if (d < 0.0003) break; z -= Math.max(d, 0.0006); } return z; };
   const fz = frontZ(0, faceY);
 
   // ---------------- Bemalung
-  const eyeXs = [0.13 * S, -0.13 * S];
+  const eyeXs = [0.142 * S, -0.142 * S];
   const emR = 0.1 * S;
   const bodyPaint: PaintFn = (x, y, z) => {
     const t = smoothstep(yBot + 0.05, yTop - 0.05, y);
@@ -189,7 +189,7 @@ export function modelBlob(b: BlobDesign): BlobParts {
       break;
     case 'flame': {
       const fl: [number, number, number, number][] = [[0, 0.2, 0, 0.07], [0.07, 0.14, 0.02, 0.05], [-0.06, 0.12, -0.02, 0.045], [0.02, 0.1, -0.06, 0.04]];
-      for (const [x0, h0, z0, r0] of fl) P(sd.cone([x0 * S, ty - 0.02, z0 * S], r0 * S, [x0 * S * 1.3, ty + h0 * S, z0 * S], 0.008 * S), (x, y) => ({ c: mix(glow, [1, 0.95, 0.8], smoothstep(ty, ty + 0.2 * S, y)), m: 'glow' }), [x0, ty + 0.1, z0], 0.15);
+      for (const [x0, h0, z0, r0] of fl) P(sd.cone([x0 * S, ty - 0.02, z0 * S], r0 * S, [x0 * S * 1.3, ty + h0 * S, z0 * S], 0.008 * S), (x, y) => ({ c: mix(glow, [1, 0.8, 0.9], smoothstep(ty + 0.08 * S, ty + 0.22 * S, y)), m: 'jelly' }), [x0, ty + 0.1, z0], 0.15);
       break;
     }
     case 'shards':
@@ -244,12 +244,13 @@ export function modelBlob(b: BlobDesign): BlobParts {
     const sx = s === 'L' ? 1 : -1;
     const hp = c.bonePos(hb), fp = c.bonePos(fb);
     // Händchen: kleine, leicht spitze Gummiärmchen, nach außen-unten
-    const dir = new THREE.Vector3(sx * Math.sin(0.62 + 0.35), -Math.cos(0.62 + 0.35), 0.05).normalize();
-    const a: V3 = [hp.x - dir.x * 0.03 * S, hp.y - dir.y * 0.03 * S, hp.z], e: V3 = [hp.x + dir.x * 0.1 * S, hp.y + dir.y * 0.1 * S, hp.z + 0.01];
-    const hand = c.prim(hb, sd.cone(a, 0.066 * S, e, 0.034 * S), () => ({ c: nubCol, m: 'jelly' }), [hp.x, hp.y, hp.z], 0.12);
+    // Ärmchen stehen in Ruhe schräg nach außen-unten ab (Bindepose: Arm um 0,62 rad abgespreizt)
+    const dir = new THREE.Vector3(sx * Math.sin(0.62 + 1.0), -Math.cos(0.62 + 1.0), 0.08).normalize();
+    const a: V3 = [hp.x - dir.x * 0.05 * S, hp.y - dir.y * 0.05 * S, hp.z], e: V3 = [hp.x + dir.x * 0.13 * S, hp.y + dir.y * 0.13 * S, hp.z + 0.012];
+    const hand = c.prim(hb, sd.cone(a, 0.07 * S, e, 0.036 * S), () => ({ c: nubCol, m: 'jelly' }), [hp.x, hp.y, hp.z], 0.12);
     // Füßchen: runde Stummel, vorne etwas länger
-    const fy = 0.055 * S;
-    const foot = c.prim(fb, op.at(sd.ell(0.085 * S, 0.06 * S, 0.1 * S), fp.x, fy, fp.z + 0.025 * S), () => ({ c: mul(bot, 0.9), m: 'jelly' }), [fp.x, fy, fp.z], 0.13);
+    const fy = 0.07 * S;
+    const foot = c.prim(fb, op.at(sd.ell(0.095 * S, 0.072 * S, 0.11 * S), fp.x, fy, fp.z + 0.03 * S), () => ({ c: mul(bot, 0.9), m: 'jelly' }), [fp.x, fy, fp.z], 0.13);
     nubs.add([hand, foot], 0);
   }
 
@@ -263,13 +264,13 @@ export function modelBlob(b: BlobDesign): BlobParts {
     const C = new THREE.Vector3(ex, faceY, ez).addScaledVector(n, -0.003);
     switch (b.eyes) {
       case 'cute': case 'star':
-        body.extras.push(dome(C, n, 0.05 * S, 0.064 * S, 0.016 * S, () => eyeCol, 'eye'));
-        body.extras.push(dome(C.clone().add(new THREE.Vector3(-0.017 * S * Math.sign(ex) * -1, 0.022 * S, 0.0)), n, 0.016 * S, 0.016 * S, 0.02 * S, () => [1, 1, 1], 'glow'));
-        body.extras.push(dome(C.clone().add(new THREE.Vector3(0.015 * S, -0.02 * S, 0)), n, 0.008 * S, 0.008 * S, 0.019 * S, () => [1, 1, 1], 'glow'));
+        body.extras.push(dome(C, n, 0.06 * S, 0.076 * S, 0.018 * S, () => eyeCol, 'eye'));
+        body.extras.push(dome(C.clone().add(new THREE.Vector3(-0.02 * S, 0.028 * S, 0.0)), n, 0.021 * S, 0.021 * S, 0.0225 * S, () => [1, 1, 1], 'glow'));
+        body.extras.push(dome(C.clone().add(new THREE.Vector3(0.02 * S, -0.026 * S, 0)), n, 0.009 * S, 0.009 * S, 0.0215 * S, () => [1, 1, 1], 'glow'));
         if (b.eyes === 'star') body.extras.push(dome(C.clone().add(new THREE.Vector3(0, -0.005 * S, 0)), n, 0.024 * S, 0.024 * S, 0.0185 * S, () => rgb('#ffe17a'), 'glow', 5));
         break;
       case 'glow':
-        body.extras.push(dome(C, n, 0.058 * S, 0.064 * S, 0.014 * S, (u, v) => { const r = Math.hypot(u, v); return r < 0.3 ? lighten(eyeCol, 0.75) : r < 0.62 ? eyeCol : r < 0.78 ? mul(eyeCol, 0.35) : mul(eyeCol, 0.8); }, 'glow'));
+        body.extras.push(dome(C, n, 0.066 * S, 0.072 * S, 0.016 * S, (u, v) => { const r = Math.hypot(u, v); return r < 0.22 ? [0.12, 0.04, 0.2] : r < 0.34 ? lighten(eyeCol, 0.6) : r < 0.7 ? eyeCol : r < 0.82 ? mul(eyeCol, 0.3) : mul(eyeCol, 0.75); }, 'glow'));
         break;
       case 'angry':
         body.extras.push(dome(C, n, 0.045 * S, 0.05 * S, 0.014 * S, () => eyeCol, 'eye'));

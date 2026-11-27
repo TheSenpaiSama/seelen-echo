@@ -16,7 +16,8 @@ renderer.toneMapping = THREE.ACESFilmicToneMapping;
 renderer.toneMappingExposure = 1.05;
 renderer.shadowMap.enabled = true;
 const scene = new THREE.Scene();
-scene.background = new THREE.Color('#a9cdee');
+scene.background = new THREE.Color(q.get('bg') ? '#' + q.get('bg') : '#a9cdee');
+if (q.get('noground')) setTimeout(() => { ground.visible = false; }, 0);
 const sun = new THREE.DirectionalLight('#ffe7c4', 3.0);
 sun.position.set(2.5, 4, 3);
 sun.castShadow = true;
@@ -24,6 +25,7 @@ sun.shadow.mapSize.set(1024, 1024);
 scene.add(sun, new THREE.HemisphereLight('#bcd9ff', '#7f7564', 0.85), new THREE.AmbientLight('#ffffff', 0.08));
 const ground = new THREE.Mesh(new THREE.CircleGeometry(8, 40).rotateX(-Math.PI / 2), new THREE.MeshLambertMaterial({ color: '#8fbf5a' }));
 ground.receiveShadow = true;
+if (q.get('noground')) ground.visible = false;
 scene.add(ground);
 const all = [...CHARACTERS, ...NPC_CHARACTERS];
 const ids = (q.get('ids') ?? all.map((c) => c.id).join(',')).split(',');
@@ -49,7 +51,7 @@ const models = ids.map((id, i) => {
 const cam = new THREE.PerspectiveCamera(30, innerWidth / innerHeight, 0.05, 100);
 const zoom = q.get('zoom');
 if (zoom === 'head') { cam.position.set(0, 1.0, 3.0); cam.lookAt(0, 0.62, 0); cam.fov = 30; }
-else { const w = Math.max(1, ids.length); cam.position.set(0, 1.0, 1.6 + w * 1.05); cam.lookAt(0, 0.6, 0); }
+else { const w = Math.max(1, ids.length); cam.position.set(0, 0.95, 1.2 + w * 0.85); cam.lookAt(0, 0.68, 0); }
 const sq = Number(q.get('squash') ?? 0), jig = Number(q.get('jig') ?? 0);
 for (const m of models) for (const u of (m.jelly as unknown as { u: { uSquash: { value: number }; uJig: { value: THREE.Vector3 } }[] }).u) { u.uSquash.value = sq; u.uJig.value.set(jig, 0, 0); }
 cam.updateProjectionMatrix();

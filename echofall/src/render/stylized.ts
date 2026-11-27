@@ -369,19 +369,32 @@ ${PATTERN_FUNCS}`)
     vec3 V = normalize( -vViewPosition );
     float ndv = saturate( dot( normal, V ) );
     float jel = sJelly;
-    // Sättigung: dickes Gelee in der Mitte satter, Ränder heller
-    float fr = pow( 1.0 - ndv, 2.5 );
-    float lum = dot( outgoingLight, vec3( 0.299, 0.587, 0.114 ) );
-    outgoingLight = mix( outgoingLight, max( vec3( 0.0 ), mix( vec3( lum ), outgoingLight, 1.6 ) ) * 0.9, jel );
-    // innere Glut (Licht, das im Gelee gestreut wird)
-    outgoingLight += diffuseColor.rgb * ( 0.04 + 0.08 * uClarity ) * jel;
-    // Fresnel-Rand: farbig leuchtend wie bei Gummibärchen
-    outgoingLight += diffuseColor.rgb * fr * ( 0.25 + 0.35 * uClarity ) * jel + vec3( fr * fr * 0.12 * jel );
-    // Glitzer im Inneren (bleibt am Körper haften)
-    vec3 gp = floor( vJObj * 90.0 );
+    float fr = pow( 1.0 - ndv, 2.4 );
+    vec3 alb = diffuseColor.rgb;
+    float aLum = dot( alb, vec3( 0.299, 0.587, 0.114 ) );
+    vec3 albS = max( vec3( 0.0 ), mix( vec3( aLum ), alb, 1.45 ) );
+    // Licht auf satter Grundfarbe; Kern (dickes Gelee) dunkler und tiefer
+    vec3 lit = outgoingLight * ( albS / max( alb, vec3( 0.03 ) ) );
+    vec3 jellyCol = lit * mix( 1.0, 0.62, ndv * ndv ) * 0.95;
+    // gestreutes Innenlicht
+    jellyCol += albS * ( 0.03 + 0.05 * uClarity );
+    // farbiger Rand wie bei Gummibärchen
+    jellyCol += albS * fr * ( 0.55 + 0.45 * uClarity );
+    // Glanz: Himmel am Rand, weicher Studio-Glanzstreifen oben
+    vec3 Rv = reflect( -V, normal );
+    vec3 Rw = normalize( ( vec4( Rv, 0.0 ) * viewMatrix ).xyz );
+    float skyR = smoothstep( -0.1, 0.9, Rw.y );
+    jellyCol += vec3( 0.75, 0.85, 1.0 ) * skyR * fr * 0.35 * sGloss;
+    float band = pow( saturate( dot( Rw, normalize( vec3( -0.35, 0.85, 0.4 ) ) ) ), 36.0 );
+    jellyCol += vec3( 1.0 ) * band * 0.75 * sGloss;
+    // Sprudel-Glitzer im Inneren: feine helle Pünktchen, einige funkeln
+    vec3 gp = floor( vJObj * 140.0 );
     float g = fract( sin( dot( gp, vec3( 12.9898, 78.233, 37.719 ) ) ) * 43758.5453 );
-    float tw = fract( g * 13.7 + dot( V, vec3( 3.1, 1.7, 2.3 ) ) * 1.3 );
-    outgoingLight += vec3( 1.0 ) * step( 0.985, g ) * smoothstep( 0.75, 1.0, tw ) * 0.7 * jel * uClarity;
+    vec3 gc = fract( vJObj * 140.0 ) - 0.5;
+    float dotm = smoothstep( 0.32, 0.12, length( gc ) );
+    float tw = fract( g * 13.7 + dot( V, vec3( 3.1, 1.7, 2.3 ) ) * 1.5 );
+    jellyCol += mix( alb, vec3( 1.0 ), 0.6 ) * step( 0.955, g ) * dotm * ( 0.25 + 0.9 * smoothstep( 0.7, 1.0, tw ) ) * uClarity;
+    outgoingLight = mix( outgoingLight, jellyCol, jel );
   }
 #endif
 }
